@@ -27,8 +27,8 @@ internal static class Keybind
     {
         var table = new Dictionary<int, Func<ViewModel, bool>>();
 
-        table.Neutral(Key.Enter, static vm => vm.Complete());
-        table.Ctrl(Key.Enter, static vm => { vm.Filter(); return false; });
+        table.Neutral(Key.Tab, static vm => vm.Complete());
+        table.Neutral(Key.Enter, static vm => { vm.Filter(); return false; });
 
         table.Neutral(Key.Down, static vm => vm.NextCandidate());
         table.Neutral(Key.Up, static vm => vm.PrevCandidate());
