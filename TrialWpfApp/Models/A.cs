@@ -90,6 +90,8 @@ public class B
     public Dictionary<string, D> Dictionary { get; set; }
 
     public string Description { get; set; }
+
+    public Empty Z { get; set; }
 }
 
 public class NB
@@ -234,3 +236,6 @@ public readonly struct Equatable(int value) : IEquatable<Equatable>, ISpanParsab
     public bool Equals(Equatable other) => value.Equals(other.Value);
     public override string ToString() => value.ToString();
 }
+
+// わざと parse 不能な型1個用意。
+public readonly struct Empty;
