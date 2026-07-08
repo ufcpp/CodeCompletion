@@ -13,7 +13,7 @@ internal class RegexMatcher(Regex pattern) : ObjectMatcher<string>
 {
     private readonly Regex _reg = pattern;
 
-    public override bool Match(string value) => _reg.Match(value).Success;
+    public override bool Match(string value) => _reg.IsMatch(value);
 
     public static Res Create(ReadOnlySpan<char> escapedPattern)
     {
