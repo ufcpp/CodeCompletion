@@ -28,7 +28,7 @@ public readonly struct Node
     /// <summary>
     /// <see cref="NodeType"/>
     /// </summary>
-    public NodeType Type => _buckets?[_index].Type ?? NodeType.Null;
+    public NodeType Type => IsNull ? NodeType.Null : _buckets[_index].Type;
 
     /// <summary>
     /// <see cref="TextBuffer.Tokens"/> の区間。

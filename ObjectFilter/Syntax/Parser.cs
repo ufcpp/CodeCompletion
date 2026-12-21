@@ -23,6 +23,7 @@ public class Parser
         var (end, firstIndex) = OrExpression(span, start, builder);
         if (end == span.Length || span[end].Span is not [',', ..]) return (end, firstIndex);
         (end, var secondIndex) = CommaExpression(span, end + 1, builder);
+        if (firstIndex < 0 || secondIndex < 0) return (span.Length, -1);
         var i = builder.New(new(start, end), NodeType.Comma, firstIndex, secondIndex);
         return (end, i);
     }
@@ -37,6 +38,7 @@ public class Parser
         var (end, firstIndex) = AndExpression(span, start, builder);
         if (end == span.Length || span[end].Span is not ['|', ..]) return (end, firstIndex);
         (end, var secondIndex) = OrExpression(span, end + 1, builder);
+        if (firstIndex < 0 || secondIndex < 0) return (span.Length, -1);
         var i = builder.New(new(start, end), NodeType.Or, firstIndex, secondIndex);
         return (end, i);
     }
@@ -51,6 +53,7 @@ public class Parser
         var (end, firstIndex) = TermExpression(span, start, builder);
         if (end == span.Length || span[end].Span is not ['&', ..]) return (end, firstIndex);
         (end, var secondIndex) = AndExpression(span, end + 1, builder);
+        if (firstIndex < 0 || secondIndex < 0) return (span.Length, -1);
         var i = builder.New(new(start, end), NodeType.And, firstIndex, secondIndex);
         return (end, i);
     }
@@ -62,6 +65,8 @@ public class Parser
     /// </summary>
     private static (int end, int nodeIndex) TermExpression(ReadOnlySpan<Token> span, int start, Builder builder)
     {
+        if (start >= span.Length) return (span.Length, -1);
+
         if (span[start].Span is ['(', ..])
         {
             return ParenthesizedExpression(span, start, builder);
@@ -92,6 +97,9 @@ public class Parser
     /// </summary>
     private static (int end, int nodeIndex) MemberAccessExpression(ReadOnlySpan<Token> span, int start, Builder builder)
     {
+        // 入力途中(トークン不足)はエラー扱い。
+        if (start >= span.Length) return (span.Length, -1);
+
         var cat = Tokenizer.Categorize(span[start].Span);
         if (cat is not (TokenCategory.Identifier or TokenCategory.DotIntrinsics))
         {
@@ -102,6 +110,7 @@ public class Parser
         }
 
         var (end, nextIndex) = MemberAccessExpression(span, start + 1, builder);
+        if (nextIndex < 0) return (span.Length, -1);
 
         var i = builder.New(new(start, end), NodeType.Member, nextIndex, -1);
         return (end, i);
@@ -136,6 +145,6 @@ public class Parser
         return (start + 2, compIndex);
 
     ERROR:
-        return (span.Length, -1); // 例外にする？
+        return (span.Length, -1);
     }
 }
