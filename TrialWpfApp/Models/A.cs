@@ -22,7 +22,23 @@ public class A
     public NB NItem { get; set; }
 
     public NameVariation Variation { get; set; }
+    public Animal? Animal { get; set; }
+    public Animal[]? Animals { get; set; }
 }
+
+// .NET 11/C# 15 化したら単に closed class に変更する予定。
+[IsClosedType(DerivedTypes = [typeof(Dog), typeof(Cat)])]
+[Description("動物")]
+public class Animal
+{
+    public string Name { get; set; } = "";
+}
+
+[Description("犬")]
+public sealed class Dog : Animal;
+
+[Description("猫")]
+public sealed class Cat : Animal;
 
 public class NameVariation
 {

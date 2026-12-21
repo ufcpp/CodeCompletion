@@ -8,7 +8,7 @@ namespace ObjectFilter.Completion;
 /// </summary>
 /// <remarks>
 /// <see cref="PropertyInfo"/> そのまま使う案もあったけど、
-/// intrinsics の時に似せ PropertyInfo 作るのが面倒だし、使う情報は型、名前、nullability だけなので。
+/// intrinsics の時に偽 PropertyInfo 作るのが面倒だし、使う情報は型、名前、nullability だけなので。
 /// </remarks>
 [DebuggerDisplay($"{{{nameof(GetDebuggerDisplay)}(),nq}}")]
 internal readonly record struct Property(TypeInfo PropertyType, string Name, bool IsNullable) //todo: 配列の要素、型引数等

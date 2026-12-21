@@ -5,11 +5,11 @@ namespace ObjectFilter.Reflection;
 /// <summary>
 /// <see cref="S.PropertyInfo"/> が必要なところには必ず <see cref="ITypeProvider"/> を伝搬させたいのでペアに。
 /// </summary>
-public readonly struct PropertyInfoList(S.PropertyInfo[] properties, ITypeProvider typeProvider) : IReadOnlyList<PropertyInfo>
+public readonly struct PropertyInfoList(IReadOnlyList<S.PropertyInfo> properties, ITypeProvider typeProvider) : IReadOnlyList<PropertyInfo>
 {
     public PropertyInfo this[int index] => new(properties[index], typeProvider);
 
-    public int Count => properties.Length;
+    public int Count => properties.Count;
 
     public IEnumerator<PropertyInfo> GetEnumerator()
     {

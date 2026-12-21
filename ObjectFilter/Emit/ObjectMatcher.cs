@@ -30,6 +30,8 @@ internal static class Intrinsic
 {
     public static Res Create(string name, TypeInfo type, ObjectMatcher matcher)
     {
+        if (name == IntrinsicNames.Type && type.GetSubTypes().Count > 0)
+            return new RuntimeTypeMatcher(matcher);
         if (type.Type == typeof(float)) return FloatIntrinsic<float>.Create(name, matcher);
         if (type.Type == typeof(double)) return FloatIntrinsic<double>.Create(name, matcher);
         if (type.Type == typeof(decimal)) return FloatIntrinsic<decimal>.Create(name, matcher);
@@ -40,5 +42,11 @@ internal static class Intrinsic
         }
 
         return BoxedErrorCode.InvalidIntrinsic;
+    }
+
+    private class RuntimeTypeMatcher(ObjectMatcher matcher) : ObjectMatcher
+    {
+        public override bool Match(object? value)
+            => value is not null && matcher.Match(value.GetType().Name);
     }
 }

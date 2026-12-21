@@ -66,7 +66,15 @@ public class CompletionContext(TypeInfo root) : ICompletionContext
 
         if (cat == TokenCategory.DotIntrinsics)
         {
-            if (text is IntrinsicNames.Any or IntrinsicNames.All) return property.Nearest with { Name = text.ToString() };
+            if (text is IntrinsicNames.Any) return property.Nearest with { Name = IntrinsicNames.Any };
+            if (text is IntrinsicNames.All) return property.Nearest with { Name = IntrinsicNames.All };
+            if (text is IntrinsicNames.Type)
+            {
+                var source = property.Nearest.PropertyType;
+                source = source.GetElementType() ?? source;
+                if (GetCandidatesFromSubTypes(source) is not { } candidates) return null;
+                return new(new TypeInfo(candidates, source.TypeProvider), IntrinsicNames.Type, false);
+            }
 
             var t = text switch
             {
@@ -82,6 +90,13 @@ public class CompletionContext(TypeInfo root) : ICompletionContext
         }
 
         return null;
+    }
+
+    private static CandidateList? GetCandidatesFromSubTypes(TypeInfo t)
+    {
+        if (t.GetSubTypes().Count == 0) return null;
+        var candidates = t.GetSubTypes().Select(type => new Candidate(type.Name, type.Description));
+        return new CandidateList(t.Description, candidates);
     }
 
     public CandidateList GetCandidates(ReadOnlySpan<char> previousToken, int tokenPosition)

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using S = System.Reflection;
 
 namespace ObjectFilter.Reflection;
@@ -9,10 +10,11 @@ namespace ObjectFilter.Reflection;
 /// </summary>
 public interface ITypeProvider
 {
-    S.PropertyInfo[] GetProperties(Type type);
+    IReadOnlyList<S.PropertyInfo> GetProperties(Type type);
     S.PropertyInfo? GetProperty(Type type, string name);
 
     Type? GetElementType(Type t);
+    IReadOnlyList<Type> GetSubTypes(Type type);
     bool IsNullable(S.PropertyInfo p);
 
     string? GetDerscription(Type t);
@@ -25,9 +27,26 @@ public interface ITypeProvider
 /// </summary>
 public class DefaultTypeProvider : ITypeProvider
 {
-    public S.PropertyInfo[] GetProperties(Type type) => type.GetProperties();
+    private readonly ConditionalWeakTable<Type, Lazy<IReadOnlyList<Type>>> _subTypes = new();
+
+    public IReadOnlyList<S.PropertyInfo> GetProperties(Type type) => type.GetProperties();
 
     public S.PropertyInfo? GetProperty(Type type, string name) => type.GetProperty(name);
+
+    public IReadOnlyList<Type> GetSubTypes(Type type)
+        => _subTypes.GetValue(type, static t => new(() => ReadSubTypes(t))).Value;
+
+    private static IReadOnlyList<Type> ReadSubTypes(Type type)
+    {
+        var attributeType = type.GetCustomAttributesData()
+            .FirstOrDefault(a => a.AttributeType.Name == "IsClosedTypeAttribute")?.AttributeType;
+        if (attributeType is null) return Array.Empty<Type>();
+
+        var attribute = type.GetCustomAttributes(attributeType, inherit: false).Single();
+        var property = attributeType.GetProperty("DerivedTypes", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (property?.GetValue(attribute) is Type[] types) return Array.AsReadOnly((Type[])types.Clone());
+        throw new InvalidOperationException("IsClosedTypeAttribute.DerivedTypes must be a non-null Type array.");
+    }
 
     public Type? GetElementType(Type t)
     {

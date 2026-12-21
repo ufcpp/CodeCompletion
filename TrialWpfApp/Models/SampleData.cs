@@ -66,5 +66,9 @@ internal class SampleData
         new() { Id = 57, Name = "Item: empty object", Item = new() },
         new() { Id = 58, Name = "Flag: false", Flag = false },
         new() { Id = 59, Name = "Flag: true", Flag = true },
+        new() { Id = 60, Name = "Animal: dog", Animal = new Dog { Name = "Pochi" }, Animals = [new Dog { Name = "Pochi" }] },
+        new() { Id = 61, Name = "Animal: cat", Animal = new Cat { Name = "Tama" }, Animals = [new Cat { Name = "Tama" }] },
+        new() { Id = 62, Name = "Animals: dog and cat", Animals = [new Dog { Name = "Pochi" }, new Cat { Name = "Tama" }] },
+        new() { Id = 63, Name = "Animals: empty array", Animals = [] },
     ];
 }

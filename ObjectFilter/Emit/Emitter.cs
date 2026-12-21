@@ -48,6 +48,7 @@ internal class Emitter
     private static Type? GetIntrinsicType(ReadOnlySpan<char> name) => name switch
     {
         IntrinsicNames.Length => typeof(int),
+        IntrinsicNames.Type => typeof(string),
         IntrinsicNames.Ceiling
         or IntrinsicNames.Floor
         or IntrinsicNames.Round => typeof(long),

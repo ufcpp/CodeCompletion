@@ -16,35 +16,42 @@ internal static partial class Candidates
         var cat = Tokenizer.Categorize(previousToken);
         if (cat == TokenCategory.Comparison)
         {
-            if (property.Nearest.PropertyType.Type.IsEnum)
+            var nearest = property.Nearest;
+            var pt = nearest.PropertyType;
+            if (pt.Candidates is { } candidates)
             {
-                return GetEnumCandidates(property.Nearest.PropertyType);
+                return candidates;
+            }
+            if (pt.Type.IsEnum)
+            {
+                return GetEnumCandidates(pt);
             }
             var values =
-                property.Nearest.PropertyType.Type == typeof(bool) ? _boolValues :
-                property.Nearest.IsNullable ? _nullValue :
+                pt.Type == typeof(bool) ? _boolValues :
+                nearest.IsNullable ? _nullValue :
                 [];
-            return new(property.Nearest.PropertyType.Description, values);
+            return new(pt.Description, values);
         }
         if (cat == TokenCategory.DotIntrinsics && Intrinsic(previousToken, property.Nearest) is (var t, { } c))
         {
             return new(t.Description, c);
         }
+        var description = property.Nearest.PropertyType.Description;
         if (cat == TokenCategory.Conjunction || cat == TokenCategory.Punctuation)
         {
             // ) の後ろはリテラルとかと同じ扱い。
-            if (previousToken is ")") return new(property.Nearest.PropertyType.Description, _conjunction);
+            if (previousToken is ")") return new(description, _conjunction);
 
             // ,|&( の後ろは前の ( 直前のプロパティを元に候補を出す。
-            return new(property.Nearest.PropertyType.Description, Property(property.Parent));
+            return new(description, Property(property.Parent));
         }
         if (previousToken is [] // ルート。他の判定方法の方がいいかも…
         || cat == TokenCategory.Identifier)
         {
-            return new(property.Nearest.PropertyType.Description, Property(property.Nearest));
+            return new(description, Property(property.Nearest));
         }
 
-        return new(property.Nearest.PropertyType.Description, _conjunction);
+        return new(description, _conjunction);
     }
 
     private static readonly Candidate[] _conjunction =
@@ -57,6 +64,7 @@ internal static partial class Candidates
     public static (TypeInfo type, IEnumerable<Candidate>? candidates) Intrinsic(ReadOnlySpan<char> token, Property property) => token switch
     {
         IntrinsicNames.Length => (new(typeof(string), property.TypeProvider), _comparableCandidates),
+        IntrinsicNames.Type => (property.PropertyType, _stringCandidates),
         IntrinsicNames.Ceiling
         or IntrinsicNames.Floor
         or IntrinsicNames.Round => (new(typeof(long), property.TypeProvider), _comparableCandidates),
@@ -96,8 +104,12 @@ internal static partial class Candidates
     }
 
     private static IEnumerable<Candidate> ElementProperty(TypeInfo type)
-        => PrimitiveProperty(type)
-            ?? GetProperties(type);
+    {
+        var candidates = PrimitiveProperty(type) ?? GetProperties(type);
+        return type.GetSubTypes().Count > 0
+            ? candidates.Append(new(IntrinsicNames.Type, IntrinsicDescription.Type))
+            : candidates;
+    }
 
     private static IEnumerable<Candidate> GetProperties(TypeInfo type)
         => type.GetProperties().Select(p => new Candidate(p.Name, p.Description));
