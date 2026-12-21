@@ -23,7 +23,7 @@ public class ViewModel : INotifyPropertyChanged
         ItemsSource = itemsSource;
         Context = context;
         History = new(Context);
-        _filteredItems = itemsSource;
+        FilteredItems = itemsSource;
     }
 
     public CompletionModel Completion => History.Completion;
@@ -31,6 +31,7 @@ public class ViewModel : INotifyPropertyChanged
 
     public virtual void Refresh()
     {
+        FilterError = null;
         Completion.Refresh();
         Description = Completion.Description;
         _candidates?.Invalidate();
@@ -66,15 +67,14 @@ public class ViewModel : INotifyPropertyChanged
     private Wrap<Candidate>? _candidates;
     public IEnumerable<Candidate> Candidates => _candidates ??= new(Completion.Candidates);
 
-    private int _index;
     public int SelectedCandidateIndex
     {
-        get => _index;
+        get;
         set
         {
-            if (_index != value)
+            if (field != value)
             {
-                _index = value;
+                field = value;
                 PropertyChanged?.Invoke(this, SelectedCandidateIndexChanged);
             }
         }
@@ -88,45 +88,70 @@ public class ViewModel : INotifyPropertyChanged
     public void NextHistory() => History.Next();
     public void PrevHistory() => History.Prev();
 
-    private IEnumerable _filteredItems;
     public IEnumerable FilteredItems
     {
-        get => _filteredItems;
-        private set { _filteredItems = value; PropertyChanged?.Invoke(this, FilteredItemsChanged); }
+        get;
+        private set { field = value; PropertyChanged?.Invoke(this, FilteredItemsChanged); }
     }
     private static readonly PropertyChangedEventArgs FilteredItemsChanged = new(nameof(FilteredItems));
 
-    private Error? _filterError;
     /// <summary>
     /// 最後にフィルターを適用したときのエラー。エラー時は元の ItemsSource を表示する。
-    /// エラーの範囲はフィルター適用時の入力に対応し、その後の編集には追従しない。
+    /// エラーの範囲はフィルター適用時の入力に対応するので、その後テキストが編集されたら null に戻る。
     /// </summary>
     public Error? FilterError
     {
-        get => _filterError;
-        private set { _filterError = value; PropertyChanged?.Invoke(this, FilterErrorChanged); }
+        get;
+        private set
+        {
+            field = value;
+            PropertyChanged?.Invoke(this, FilterErrorChanged);
+            PropertyChanged?.Invoke(this, FilterErrorMessageChanged);
+        }
     }
     private static readonly PropertyChangedEventArgs FilterErrorChanged = new(nameof(FilterError));
+    private static readonly PropertyChangedEventArgs FilterErrorMessageChanged = new(nameof(FilterErrorMessage));
+
+    /// <summary>
+    /// <see cref="FilterError"/> の表示用メッセージ。エラーがなければ null。
+    /// </summary>
+    public string? FilterErrorMessage => FilterError is { } error ? Context.GetErrorMessage(error.Code) : null;
+
+    /// <summary>
+    /// <paramref name="token"/> 番目のトークンが <see cref="FilterError"/> の範囲に含まれるか。
+    /// エラーの範囲が空 (位置不明) の場合は全トークンをエラー扱い。
+    /// </summary>
+    public bool IsErrorToken(int token)
+    {
+        if (FilterError is not { } error) return false;
+
+        var (offset, length) = error.Span.GetOffsetAndLength(Texts.Tokens.Length);
+        if (length == 0) return true;
+        return offset <= token && token < offset + length;
+    }
 
     public void Filter()
     {
-        FilteredItems = Filter(ItemsSource);
+        var (items, error) = ApplyFilter(ItemsSource);
+        FilteredItems = items;
+        FilterError = error;
         History.Save();
     }
 
-    protected virtual IEnumerable Filter(IEnumerable itemsSource)
+    /// <summary>
+    /// 現在の入力でフィルターを適用した結果を返す。状態は書き換えない。
+    /// エラー時は元の <paramref name="itemsSource"/> とエラーを返す。
+    /// </summary>
+    protected virtual (IEnumerable Items, Error? Error) ApplyFilter(IEnumerable itemsSource)
     {
         var result = Context.CreateFilter(Texts);
         if (result.Value is { } predicate)
         {
-            var filteredItems = itemsSource.Cast<object?>().Where(predicate).ToList();
-            FilterError = null;
-            return filteredItems;
+            return (itemsSource.Cast<object?>().Where(predicate).ToList(), null);
         }
         if (result.Error is { } error)
         {
-            FilterError = error;
-            return itemsSource;
+            return (itemsSource, error);
         }
         throw new InvalidOperationException("The filter context returned an invalid result.");
     }

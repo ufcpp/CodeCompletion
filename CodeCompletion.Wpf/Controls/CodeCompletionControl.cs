@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -53,6 +54,8 @@ public partial class CodeCompletionControl : ContentControl
         };
 
         Focusable = true;
+        SetBinding(ToolTipProperty, new Binding(nameof(ViewModel.FilterErrorMessage)));
+        ToolTipService.SetShowDuration(this, int.MaxValue);
 
         Loaded += (_, _) =>
         {
@@ -145,7 +148,6 @@ public partial class CodeCompletionControl : ContentControl
     {
         void propChanged(object? sender, PropertyChangedEventArgs args)
         {
-            var vm = (ViewModel)sender!;
             Invalidate();
         }
 
@@ -161,7 +163,7 @@ public partial class CodeCompletionControl : ContentControl
 
     private void UpdateViewModel(ViewModel vm, CommonTextProperties prop)
     {
-        TextSource = new(vm.Texts, prop, CanvasHeight); // 改行を想定してない
+        TextSource = new(vm, prop, CanvasHeight); // 改行を想定してない
         if (IsLoaded) Reflesh(vm);
     }
 

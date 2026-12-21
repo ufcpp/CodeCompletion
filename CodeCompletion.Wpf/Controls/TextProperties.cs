@@ -15,16 +15,20 @@ public readonly record struct CommonTextProperties(
         : this(size, size, new(family, style, weight, stretch)) { }
 }
 
-internal class GenericTextRunProperties(Brush foregroundBrush, CommonTextProperties generalProps) : TextRunProperties
+internal class GenericTextRunProperties(
+    Brush foregroundBrush,
+    CommonTextProperties generalProps,
+    Brush? backgroundBrush = null,
+    TextDecorationCollection? textDecorations = null) : TextRunProperties
 {
     public override Brush ForegroundBrush => foregroundBrush;
     public override double FontHintingEmSize => generalProps.FontHintingEmSize;
     public override double FontRenderingEmSize => generalProps.FontRenderingEmSize;
     public override Typeface Typeface => generalProps.Typeface;
 
-    public override Brush BackgroundBrush => Brushes.White; // 色変えれるようにする？その場合 Fore 側 dark/light 切り替えれないときつい？
+    public override Brush BackgroundBrush => backgroundBrush ?? Brushes.White; // 色変えれるようにする？その場合 Fore 側 dark/light 切り替えれないときつい？
     public override CultureInfo CultureInfo => CultureInfo.InvariantCulture;
-    public override TextDecorationCollection TextDecorations => [];
+    public override TextDecorationCollection TextDecorations => textDecorations ?? [];
     public override TextEffectCollection TextEffects => [];
 }
 

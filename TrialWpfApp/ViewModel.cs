@@ -41,10 +41,10 @@ candidates: {string.Join(", ", Candidates.Select(x => x.Text))} (selected: {Sele
 """);
     }
 
-    protected override IEnumerable Filter(IEnumerable itemsSource)
+    protected override (IEnumerable Items, CodeCompletion.Error? Error) ApplyFilter(IEnumerable itemsSource)
     {
-        var filteredItems = base.Filter(itemsSource);
-        if (FilterError is { } error)
+        var result = base.ApplyFilter(itemsSource);
+        if (result.Error is { } error)
         {
             var tokens = Texts.Tokens[error.Span];
             var token = tokens is [var first, ..] ? first.Span.ToString() : "";
@@ -54,6 +54,6 @@ candidates: {string.Join(", ", Candidates.Select(x => x.Text))} (selected: {Sele
         {
             System.Diagnostics.Debug.WriteLine("filter ON");
         }
-        return filteredItems;
+        return result;
     }
 }

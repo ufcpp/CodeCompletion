@@ -1,20 +1,21 @@
 using CodeCompletion.Text;
+using CodeCompletion.ViewModels;
 using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Media.TextFormatting;
 
 namespace CodeCompletion.Controls;
 
-internal class CodeCompletionTextSource(TextBuffer texts, CommonTextProperties textRunProperties, double lineHeight) : TextSource
+internal class CodeCompletionTextSource(ViewModel viewModel, CommonTextProperties textRunProperties, double lineHeight) : TextSource
 {
-    public int Length => texts.TotalLength;
-    public int CaretIndex => texts.Cursor;
+    public int Length => viewModel.Texts.TotalLength;
+    public int CaretIndex => viewModel.Texts.Cursor;
 
     public GenericTextParagraphProperties ParagraphProperties { get; } = new(lineHeight, textRunProperties);
 
     public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit)
     {
-        var buffer = texts;
+        var buffer = viewModel.Texts;
         var (token, pos) = buffer.GetPosition(textSourceCharacterIndexLimit);
         var array = buffer.Tokens[token].ArraySegment;
 
@@ -30,7 +31,7 @@ internal class CodeCompletionTextSource(TextBuffer texts, CommonTextProperties t
 
     public override TextRun GetTextRun(int textSourceCharacterIndex)
     {
-        var buffer = texts;
+        var buffer = viewModel.Texts;
 
         if (textSourceCharacterIndex > buffer.TotalLength) return _end;
 
@@ -40,7 +41,9 @@ internal class CodeCompletionTextSource(TextBuffer texts, CommonTextProperties t
         if (array.Count == 0) return new TextCharacters(" ", GetTextRunProperties(0));
         if (array.Count == pos) return new TextCharacters(" ", GetTextRunProperties(0));
 
-        var props = GetTextRunProperties(buffer.Tokens[token].Span);
+        var props = viewModel.IsErrorToken(token)
+            ? new GenericTextRunProperties(_tokenBrushes[GetBrushIndex(buffer.Tokens[token].Span)], textRunProperties, ErrorStyle.Background, ErrorStyle.Decorations)
+            : GetTextRunProperties(buffer.Tokens[token].Span);
         return new TextCharacters(array.Array, 0, array.Count, props);
     }
 
