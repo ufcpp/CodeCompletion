@@ -21,10 +21,6 @@ public readonly struct Node
         _index = index;
     }
 
-    internal int Index => _index;
-    internal Node GetNode(int index) => new(_source, _buckets, index);
-    internal ref Bucket GetBucket(int index) => ref _buckets[index];
-
     /// <summary>
     /// <see cref="NodeType"/>
     /// </summary>

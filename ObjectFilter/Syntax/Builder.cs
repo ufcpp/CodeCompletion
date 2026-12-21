@@ -5,7 +5,6 @@ namespace ObjectFilter.Syntax;
 internal readonly struct Builder()
 {
     private readonly List<Bucket> _buckets = [];
-    public ref Bucket this[int index] => ref CollectionsMarshal.AsSpan(_buckets)[index];
 
     public int New(Bucket x)
     {
