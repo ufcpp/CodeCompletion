@@ -42,8 +42,7 @@ internal static class StringHelper
 
         if (start is '\"' or '\'')
         {
-            var end = span[^1];
-            if (end == start)
+            if (span.Length >= 2 && span[^1] == start)
             {
                 span = span[1..^1];
             }
