@@ -8,7 +8,7 @@ public class Parser
     {
         var builder = new Builder();
 
-        var (_, root) = CommaExpression(source.Tokens, 0, builder);
+        var (_, root) = CommaExpression(source.Tokens, 0, ref builder);
 
         return new Node(source, builder.GetBuckets(), root);
     }
@@ -18,11 +18,11 @@ public class Parser
     ///   | or_expression
     ///   | or_expression ',' comma_expression
     /// </summary>
-    private static (int end, int nodeIndex) CommaExpression(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) CommaExpression(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
-        var (end, firstIndex) = OrExpression(span, start, builder);
+        var (end, firstIndex) = OrExpression(span, start, ref builder);
         if (end == span.Length || span[end].Span is not [',', ..]) return (end, firstIndex);
-        (end, var secondIndex) = CommaExpression(span, end + 1, builder);
+        (end, var secondIndex) = CommaExpression(span, end + 1, ref builder);
         if (firstIndex < 0 || secondIndex < 0) return (span.Length, -1);
         var i = builder.New(new(start, end), NodeType.Comma, firstIndex, secondIndex);
         return (end, i);
@@ -33,11 +33,11 @@ public class Parser
     ///   | and_expression
     ///   | and_expression '|' or_expression
     /// </summary>
-    private static (int end, int nodeIndex) OrExpression(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) OrExpression(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
-        var (end, firstIndex) = AndExpression(span, start, builder);
+        var (end, firstIndex) = AndExpression(span, start, ref builder);
         if (end == span.Length || span[end].Span is not ['|', ..]) return (end, firstIndex);
-        (end, var secondIndex) = OrExpression(span, end + 1, builder);
+        (end, var secondIndex) = OrExpression(span, end + 1, ref builder);
         if (firstIndex < 0 || secondIndex < 0) return (span.Length, -1);
         var i = builder.New(new(start, end), NodeType.Or, firstIndex, secondIndex);
         return (end, i);
@@ -48,11 +48,11 @@ public class Parser
     ///   | primary_expression
     ///   | primary_expression '&' and_expression
     /// </summary>
-    private static (int end, int nodeIndex) AndExpression(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) AndExpression(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
-        var (end, firstIndex) = TermExpression(span, start, builder);
+        var (end, firstIndex) = TermExpression(span, start, ref builder);
         if (end == span.Length || span[end].Span is not ['&', ..]) return (end, firstIndex);
-        (end, var secondIndex) = AndExpression(span, end + 1, builder);
+        (end, var secondIndex) = AndExpression(span, end + 1, ref builder);
         if (firstIndex < 0 || secondIndex < 0) return (span.Length, -1);
         var i = builder.New(new(start, end), NodeType.And, firstIndex, secondIndex);
         return (end, i);
@@ -63,24 +63,24 @@ public class Parser
     ///   | '(' comma_expression ')'
     ///   | primary_expression
     /// </summary>
-    private static (int end, int nodeIndex) TermExpression(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) TermExpression(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
         if (start >= span.Length) return (span.Length, -1);
 
         if (span[start].Span is ['(', ..])
         {
-            return ParenthesizedExpression(span, start, builder);
+            return ParenthesizedExpression(span, start, ref builder);
         }
         else
         {
-            return MemberAccessExpression(span, start, builder);
+            return MemberAccessExpression(span, start, ref builder);
         }
     }
 
-    private static (int end, int nodeIndex) ParenthesizedExpression(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) ParenthesizedExpression(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
         // (comma_expr)
-        var (end, i) = CommaExpression(span, start + 1, builder);
+        var (end, i) = CommaExpression(span, start + 1, ref builder);
         if (end < span.Length && span[end].Span[0] == ')') end++;
         // () 用の Node を作らず中身をそのまま返してるので、Span は1マスずつ内側にずれる。
         return (end, i);
@@ -95,7 +95,7 @@ public class Parser
     ///   | identifier
     ///   | identifier member_access_expression
     /// </summary>
-    private static (int end, int nodeIndex) MemberAccessExpression(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) MemberAccessExpression(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
         // 入力途中(トークン不足)はエラー扱い。
         if (start >= span.Length) return (span.Length, -1);
@@ -104,19 +104,19 @@ public class Parser
         if (cat is not (TokenCategory.Identifier or TokenCategory.DotIntrinsics))
         {
             if (span[start].Span is "(")
-                return ParenthesizedExpression(span, start, builder);
+                return ParenthesizedExpression(span, start, ref builder);
 
-            return Comparison(span, start, builder);
+            return Comparison(span, start, ref builder);
         }
 
-        var (end, nextIndex) = MemberAccessExpression(span, start + 1, builder);
+        var (end, nextIndex) = MemberAccessExpression(span, start + 1, ref builder);
         if (nextIndex < 0) return (span.Length, -1);
 
         var i = builder.New(new(start, end), NodeType.Member, nextIndex, -1);
         return (end, i);
     }
 
-    private static (int end, int nodeIndex) Comparison(ReadOnlySpan<Token> span, int start, Builder builder)
+    private static (int end, int nodeIndex) Comparison(ReadOnlySpan<Token> span, int start, ref Builder builder)
     {
         if (start + 1 >= span.Length) goto ERROR;
 
