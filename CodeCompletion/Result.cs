@@ -1,4 +1,4 @@
-namespace ObjectFilter.Emit;
+namespace CodeCompletion;
 
 /// <summary>
 /// 例外を throw するんじゃなくて、union で 値 or エラー を返すようにする。

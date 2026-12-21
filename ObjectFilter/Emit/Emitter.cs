@@ -1,3 +1,4 @@
+using CodeCompletion;
 using CodeCompletion.Text;
 using ObjectFilter.Syntax;
 using ObjectFilter.Reflection;
@@ -12,7 +13,7 @@ internal class Emitter
     public static Func Emit(TextBuffer texts, TypeInfo type)
     {
         var node = Parser.Parse(texts);
-        if (node.IsNull) return Error.UnknownSyntaxError;
+        if (node.IsNull) return ErrorExtensions.UnknownSyntaxError;
 
         var m = Emit(node, type)!;
         if (m.Value is not { } matcher) return m.Error!;
@@ -21,7 +22,7 @@ internal class Emitter
 
     private static Res Emit(Node node, TypeInfo type) => node.Type switch
     {
-        NodeType.Null => Error.UnknownSyntaxError,
+        NodeType.Null => ErrorExtensions.UnknownSyntaxError,
         NodeType.Comma or NodeType.Or or NodeType.And => EmitChildren(node, type),
         _ => Primary(node, type),
     };
@@ -57,7 +58,7 @@ internal class Emitter
 
     private static Res Primary(Node node, TypeInfo type)
     {
-        if (node.IsNull) return Error.UnknownSyntaxError;
+        if (node.IsNull) return ErrorExtensions.UnknownSyntaxError;
 
         // Array X = 1 とか書いて、C# でいう x.Array.Any(x => x.X == 1) 扱い。
         if (type.GetElementType() is { } et)

@@ -1,3 +1,4 @@
+using CodeCompletion;
 using ObjectFilter.Reflection;
 
 namespace ObjectFilter.Emit;

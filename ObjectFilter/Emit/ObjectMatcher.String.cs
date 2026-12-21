@@ -1,3 +1,4 @@
+using CodeCompletion;
 using System.Text.RegularExpressions;
 
 namespace ObjectFilter.Emit;

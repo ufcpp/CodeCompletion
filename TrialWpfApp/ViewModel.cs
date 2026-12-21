@@ -43,17 +43,17 @@ candidates: {string.Join(", ", Candidates.Select(x => x.Text))} (selected: {Sele
 
     protected override IEnumerable Filter(IEnumerable itemsSource)
     {
-        var filter = Context.Emit(Texts);
-
-        if (filter.Error is { } error)
+        var filteredItems = base.Filter(itemsSource);
+        if (FilterError is { } error)
         {
-            System.Diagnostics.Debug.WriteLine("filter OFF, Error: " + error);
-            return itemsSource;
+            var tokens = Texts.Tokens[error.Span];
+            var token = tokens is [var first, ..] ? first.Span.ToString() : "";
+            System.Diagnostics.Debug.WriteLine($"filter OFF, Error: {error}, Token: {token}, Message: {Context.GetErrorMessage(error.Code)}");
         }
         else
         {
             System.Diagnostics.Debug.WriteLine("filter ON");
-            return itemsSource.Cast<object>().Where(filter.Value!).ToList();
         }
+        return filteredItems;
     }
 }

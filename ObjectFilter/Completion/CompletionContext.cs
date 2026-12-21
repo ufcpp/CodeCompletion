@@ -1,3 +1,4 @@
+using CodeCompletion;
 using CodeCompletion.Completion;
 using CodeCompletion.Text;
 using ObjectFilter.Emit;
@@ -104,6 +105,7 @@ public class CompletionContext(TypeInfo root) : ICompletionContext
         return Candidates.GetCandidates(previousToken, _propertyInfo[tokenPosition]);
     }
 
-    public Result<Func<object?, bool>, Error> Emit(TextBuffer texts) => Emitter.Emit(texts, Root)!;
-}
+    public Result<Func<object?, bool>, Error> CreateFilter(TextBuffer texts) => Emitter.Emit(texts, Root)!;
 
+    public string GetErrorMessage(int code) => ((ErrorCode)code).ToString();
+}

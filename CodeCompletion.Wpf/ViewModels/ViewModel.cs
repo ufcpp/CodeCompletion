@@ -96,13 +96,40 @@ public class ViewModel : INotifyPropertyChanged
     }
     private static readonly PropertyChangedEventArgs FilteredItemsChanged = new(nameof(FilteredItems));
 
+    private Error? _filterError;
+    /// <summary>
+    /// 最後にフィルターを適用したときのエラー。エラー時は元の ItemsSource を表示する。
+    /// エラーの範囲はフィルター適用時の入力に対応し、その後の編集には追従しない。
+    /// </summary>
+    public Error? FilterError
+    {
+        get => _filterError;
+        private set { _filterError = value; PropertyChanged?.Invoke(this, FilterErrorChanged); }
+    }
+    private static readonly PropertyChangedEventArgs FilterErrorChanged = new(nameof(FilterError));
+
     public void Filter()
     {
         FilteredItems = Filter(ItemsSource);
         History.Save();
     }
 
-    protected virtual IEnumerable Filter(IEnumerable itemsSource) => itemsSource;
+    protected virtual IEnumerable Filter(IEnumerable itemsSource)
+    {
+        var result = Context.CreateFilter(Texts);
+        if (result.Value is { } predicate)
+        {
+            var filteredItems = itemsSource.Cast<object?>().Where(predicate).ToList();
+            FilterError = null;
+            return filteredItems;
+        }
+        if (result.Error is { } error)
+        {
+            FilterError = error;
+            return itemsSource;
+        }
+        throw new InvalidOperationException("The filter context returned an invalid result.");
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
