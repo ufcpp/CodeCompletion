@@ -24,7 +24,6 @@ public class CompletionModel(ICompletionContext context)
     //todo: 都度 Refresh を呼ぶんじゃなくて、1ストロークごとに更新処理掛ける。
     public void Refresh()
     {
-        Context.Refresh(Texts);
         GetCandidates();
     }
 
@@ -32,11 +31,9 @@ public class CompletionModel(ICompletionContext context)
 
     private void GetCandidates()
     {
-        var (pos, _) = Texts.GetPosition();
-        var previousToken = pos == 0 ? "" : Texts.Tokens[pos - 1].Span;
-        var text = Texts.Tokens[pos].Span;
+        (var tokenIndex, (Description, var candidates)) = Context.GetCandidates(Texts);
 
-        (Description, var candidates) = Context.GetCandidates(previousToken, pos);
+        var text = Texts.Tokens[tokenIndex].Span;
         FilterCandidates(text, candidates);
     }
 

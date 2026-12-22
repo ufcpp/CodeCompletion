@@ -11,7 +11,7 @@ namespace ObjectFilter.Completion;
 
 internal static partial class Candidates
 {
-    public static CandidateList GetCandidates(ReadOnlySpan<char> previousToken, PropertyHierarchy property)
+    public static CandidateList GetCandidates(ReadOnlySpan<char> previousToken, PropertyHierarchyNode property)
     {
         var cat = Tokenizer.Categorize(previousToken);
         if (cat == TokenCategory.Comparison)
