@@ -9,7 +9,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        var vm = new ViewModel(SampleData.Data);
+        var vm = ViewModelFactory.Create(SampleData.Data);
         DataContext = vm;
     }
 }

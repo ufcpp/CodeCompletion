@@ -18,7 +18,7 @@ public class ViewModel : INotifyPropertyChanged
         FilteredItems = itemsSource;
     }
 
-    protected ILanguageModel Language => History.Completion.Language;
+    public ILanguageModel Language => History.Completion.Language;
     public CompletionModel Completion => History.Completion;
     public TextBuffer Texts => Completion.Texts;
 
