@@ -6,26 +6,19 @@ using System.ComponentModel;
 
 namespace CodeCompletion.ViewModels;
 
-public class ViewModel<TCompletionContext>(TCompletionContext context, IEnumerable itemsSource) : ViewModel(context, itemsSource)
-    where TCompletionContext : ICompletionContext
-{
-    new protected TCompletionContext Context => (TCompletionContext)base.Context;
-}
-
 public class ViewModel : INotifyPropertyChanged
 {
     public IEnumerable ItemsSource { get; }
-    protected ICompletionContext Context { get; }
     public HistoryModel History { get; }
 
-    public ViewModel(ICompletionContext context, IEnumerable itemsSource)
+    public ViewModel(ILanguageModel language, IEnumerable itemsSource)
     {
         ItemsSource = itemsSource;
-        Context = context;
-        History = new(Context);
+        History = new(language);
         FilteredItems = itemsSource;
     }
 
+    protected ILanguageModel Language => History.Completion.Language;
     public CompletionModel Completion => History.Completion;
     public TextBuffer Texts => Completion.Texts;
 
@@ -81,13 +74,6 @@ public class ViewModel : INotifyPropertyChanged
     }
     private static readonly PropertyChangedEventArgs SelectedCandidateIndexChanged = new(nameof(SelectedCandidateIndex));
 
-    public bool Complete() => Completion.Complete();
-    public void NextCandidate() => Completion.Next();
-    public void PrevCandidate() => Completion.Prev();
-
-    public void NextHistory() => History.Next();
-    public void PrevHistory() => History.Prev();
-
     public IEnumerable FilteredItems
     {
         get;
@@ -115,7 +101,7 @@ public class ViewModel : INotifyPropertyChanged
     /// <summary>
     /// <see cref="FilterError"/> の表示用メッセージ。エラーがなければ null。
     /// </summary>
-    public string? FilterErrorMessage => FilterError is { } error ? Context.GetErrorMessage(error.Code) : null;
+    public string? FilterErrorMessage => FilterError is { } error ? Language.GetErrorMessage(error.Code) : null;
 
     /// <summary>
     /// <paramref name="token"/> 番目のトークンが <see cref="FilterError"/> の範囲に含まれるか。
@@ -144,7 +130,7 @@ public class ViewModel : INotifyPropertyChanged
     /// </summary>
     protected virtual (IEnumerable Items, Error? Error) ApplyFilter(IEnumerable itemsSource)
     {
-        var result = Context.CreateFilter(Texts);
+        var result = Language.CreateFilter(Texts);
         if (result.Value is { } predicate)
         {
             return (itemsSource.Cast<object?>().Where(predicate).ToList(), null);
@@ -153,7 +139,7 @@ public class ViewModel : INotifyPropertyChanged
         {
             return (itemsSource, error);
         }
-        throw new InvalidOperationException("The filter context returned an invalid result.");
+        throw new System.Runtime.CompilerServices.SwitchExpressionException();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

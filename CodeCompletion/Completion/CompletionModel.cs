@@ -4,14 +4,20 @@ using System.Runtime.InteropServices;
 
 namespace CodeCompletion.Completion;
 
-public class CompletionModel(ICompletionContext context)
+/// <summary>
+/// テキストを <see cref="ILanguageModel"/> に食わせて得た候補の管理。
+///
+/// <see cref="Texts"/> のカーソル位置に応じて補間候補を出したり、
+/// 候補を選択した結果を <see cref="Texts"/> に反映したり。
+/// </summary>
+public class CompletionModel(ILanguageModel language)
 {
     public string? Description { get; private set; }
     public IReadOnlyList<Candidate> Candidates => _candidates;
     private readonly List<Candidate> _candidates = [];
     public int SelectedCandidateIndex { get; private set; }
 
-    public ICompletionContext Context { get; } = context;
+    public ILanguageModel Language { get; } = language;
     public TextBuffer Texts { get; } = new();
 
     public void Reset(ReadOnlySpan<char> source)
@@ -31,7 +37,7 @@ public class CompletionModel(ICompletionContext context)
 
     private void GetCandidates()
     {
-        (var tokenIndex, (Description, var candidates)) = Context.GetCandidates(Texts);
+        (var tokenIndex, (Description, var candidates)) = Language.GetCandidates(Texts);
 
         var text = Texts.Tokens[tokenIndex].Span;
         FilterCandidates(text, candidates);

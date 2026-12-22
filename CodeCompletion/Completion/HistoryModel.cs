@@ -2,6 +2,10 @@ using CodeCompletion.Text;
 
 namespace CodeCompletion.Completion;
 
+/// <summary>
+/// <see cref="CompletionModel"/> に加えて、
+/// Ctrl + ↑↓ とかの操作で検索履歴を辿れるようにしたり。
+/// </summary>
 public class HistoryModel(CompletionModel completion, int? maxHisotry = null)
 {
     public CompletionModel Completion { get; } = completion;
@@ -10,7 +14,7 @@ public class HistoryModel(CompletionModel completion, int? maxHisotry = null)
 
     public int MaxHistory { get; } = maxHisotry ?? DefaultMaxHistory;
 
-    public HistoryModel(ICompletionContext context, int? maxHisotry = null) : this(new CompletionModel(context), maxHisotry) { }
+    public HistoryModel(ILanguageModel language, int? maxHisotry = null) : this(new CompletionModel(language), maxHisotry) { }
 
     public int Index { get; private set; }
 

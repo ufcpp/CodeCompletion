@@ -5,7 +5,7 @@ using System.Collections;
 namespace TrialWpfApp;
 
 public class ViewModel(IEnumerable itemsSource, ITypeProvider? typeProvider = null)
-    : CodeCompletion.ViewModels.ViewModel<CompletionContext>(new(new(GetElementType(itemsSource), typeProvider ?? new DefaultTypeProvider())), itemsSource)
+    : CodeCompletion.ViewModels.ViewModel(new LanguageModel(new(GetElementType(itemsSource), typeProvider ?? new DefaultTypeProvider())), itemsSource)
 {
     private static Type GetElementType(object obj)
     {
@@ -48,7 +48,7 @@ candidates: {string.Join(", ", Candidates.Select(x => x.Text))} (selected: {Sele
         {
             var tokens = Texts.Tokens[error.Span];
             var token = tokens is [var first, ..] ? first.Span.ToString() : "";
-            System.Diagnostics.Debug.WriteLine($"filter OFF, Error: {error}, Token: {token}, Message: {Context.GetErrorMessage(error.Code)}");
+            System.Diagnostics.Debug.WriteLine($"filter OFF, Error: {error}, Token: {token}, Message: {Language.GetErrorMessage(error.Code)}");
         }
         else
         {

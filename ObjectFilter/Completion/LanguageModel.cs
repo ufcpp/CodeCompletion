@@ -7,7 +7,7 @@ using ObjectFilter.Syntax;
 
 namespace ObjectFilter.Completion;
 
-public class CompletionContext(TypeInfo root) : ICompletionContext
+public class LanguageModel(TypeInfo root) : ILanguageModel
 {
     public TypeInfo Root { get; } = root;
 

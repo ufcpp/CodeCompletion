@@ -2,7 +2,10 @@ using CodeCompletion.Text;
 
 namespace CodeCompletion.Completion;
 
-public interface ICompletionContext
+/// <summary>
+/// 補間、フィルターの固有実装。
+/// </summary>
+public interface ILanguageModel
 {
     (int tokenIndex, CandidateList candidates) GetCandidates(TextBuffer texts);
 

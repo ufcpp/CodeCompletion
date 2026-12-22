@@ -27,14 +27,14 @@ internal static class Keybind
     {
         var table = new Dictionary<int, Func<ViewModel, bool>>();
 
-        table.Neutral(Key.Tab, static vm => vm.Complete());
         table.Neutral(Key.Enter, static vm => { vm.Filter(); return false; });
 
-        table.Neutral(Key.Down, static vm => vm.NextCandidate());
-        table.Neutral(Key.Up, static vm => vm.PrevCandidate());
+        table.Neutral(Key.Tab, static vm => vm.Completion.Complete());
+        table.Neutral(Key.Down, static vm => vm.Completion.Next());
+        table.Neutral(Key.Up, static vm => vm.Completion.Prev());
 
-        table.Ctrl(Key.Down, static vm => vm.NextHistory());
-        table.Ctrl(Key.Up, static vm => vm.PrevHistory());
+        table.Ctrl(Key.Down, static vm => vm.History.Next());
+        table.Ctrl(Key.Up, static vm => vm.History.Prev());
 
         table.Neutral(Key.Left, static vm => vm.Texts.Move(CursorMove.Back));
         table.Neutral(Key.Right, static vm => vm.Texts.Move(CursorMove.Forward));
