@@ -4,14 +4,14 @@ using X = ObjectFilter.Reflection;
 
 namespace ObjectFilter.Completion;
 
+using NameValue = (string Name, long Value);
+
 partial class Candidates
 {
-    private record struct NamaValue(string Name, long Value);
-
     private static CandidateList GetEnumCandidates(X.TypeInfo type)
     {
         var fields = type.Type.GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Select(f => new NamaValue(f.Name, Value: Convert.ToInt64(f.GetRawConstantValue())))
+            .Select(f => (f.Name, Value: Convert.ToInt64(f.GetRawConstantValue())))
             .ToArray();
 
         if (IsFlagsEnum(type.Type))
@@ -38,13 +38,13 @@ partial class Candidates
 
     private static bool IsFlagsEnum(Type t) => t.GetCustomAttribute<FlagsAttribute>() is not null;
 
-    private static List<NamaValue> GetDisjunctiveValues(IEnumerable<NamaValue> fields)
+    private static List<NameValue> GetDisjunctiveValues(IEnumerable<NameValue> fields)
     {
         var values = fields.Select(x => x.Value).Distinct();
         var pow2Values = fields.DistinctBy(x => x.Value).Where(x => System.Numerics.BitOperations.IsPow2(x.Value)).ToArray();
 
         var pow = 1 << pow2Values.Length;
-        var powerSet = new List<NamaValue>();
+        var powerSet = new List<NameValue>();
         var names = new List<string>();
         for (int n = 1; n < pow; n++)
         {
@@ -61,9 +61,9 @@ partial class Candidates
             {
                 if ((bits & 1) != 0)
                 {
-                    var x = pow2Values[i];
-                    names.Add(x.Name);
-                    value |= x.Value;
+                    var (name, v) = pow2Values[i];
+                    names.Add(name);
+                    value |= v;
                 }
                 bits >>= 1;
             }
