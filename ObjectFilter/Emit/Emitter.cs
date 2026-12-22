@@ -1,5 +1,4 @@
 using CodeCompletion;
-using CodeCompletion.Text;
 using ObjectFilter.Syntax;
 using ObjectFilter.Reflection;
 
@@ -10,17 +9,14 @@ using Func = Result<Func<object?, bool>, Error>;
 
 internal class Emitter
 {
-    public static Func Emit(TextBuffer texts, TypeInfo type)
+    public static Func Emit(Node root, TypeInfo type)
     {
-        var node = Parser.Parse(texts);
-        if (node.IsNull) return ErrorExtensions.UnknownSyntaxError;
-
-        var m = Emit(node, type)!;
+        var m = EmitInternal(root, type)!;
         if (m.Value is not { } matcher) return m.Error!;
         return new(matcher.Match);
     }
 
-    private static Res Emit(Node node, TypeInfo type) => node.Type switch
+    private static Res EmitInternal(Node node, TypeInfo type) => node.Type switch
     {
         NodeType.Null => ErrorExtensions.UnknownSyntaxError,
         NodeType.Comma or NodeType.Or or NodeType.And => EmitChildren(node, type),
@@ -33,7 +29,7 @@ internal class Emitter
         var children = new ObjectMatcher?[childNodes.Length];
         for (var i = 0; i < children.Length; ++i)
         {
-            var child = Emit(childNodes[i], type);
+            var child = EmitInternal(childNodes[i], type);
             if (child.Value is not { } c) return child;
             children[i] = c;
         }
@@ -65,7 +61,7 @@ internal class Emitter
         {
             if (node.Span[0].Span is IntrinsicNames.Length)
             {
-                var child = Emit(node.Left, new(typeof(int), type.TypeProvider));
+                var child = EmitInternal(node.Left, new(typeof(int), type.TypeProvider));
                 if (child.Value is not { } c) return child;
                 return new ArrayLength(c);
             }
@@ -86,7 +82,7 @@ internal class Emitter
             //todo: = null, != null だけは配列インスタンス自体の null 判定にした方がいいかも。
             // (Any(x => x != null) の意味にしたければ Array .any != null とか書く。)
 
-            var elem = Emit(node, et);
+            var elem = EmitInternal(node, et);
             if (elem.Value is not { } e) return elem;
             return all ? new ArrayAll(e) : new ArrayAny(e);
         }
@@ -106,13 +102,13 @@ internal class Emitter
 
         // member (A=1, B=2) みたいなのの、() の部分。
         // Comma, Or, And なので Emit 呼ぶ。
-        if(node.Type != NodeType.Member) return Emit(node, type);
+        if(node.Type != NodeType.Member) return EmitInternal(node, type);
 
         var name = node.Span[0].Span.ToString();
         if (name is ['.', ..] && GetIntrinsicType(name) is { } it)
         {
             // .length とか。
-            var child = Emit(node.Left, new(it, type.TypeProvider));
+            var child = EmitInternal(node.Left, new(it, type.TypeProvider));
             if (child.Value is not { } c) return child;
             return Intrinsic.Create(name, type, c).With(node);
         }
@@ -121,7 +117,7 @@ internal class Emitter
             // プロパティアクセス。
             if (type.GetProperty(name) is not { } p) return BoxedErrorCode.PropertyNotFound.With(node);
 
-            var child = Emit(node.Left, p.PropertyType);
+            var child = EmitInternal(node.Left, p.PropertyType);
             if (child.Value is not { } c) return child;
             return new Property(name, c);
         }

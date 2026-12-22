@@ -3,6 +3,7 @@ using CodeCompletion.Completion;
 using CodeCompletion.Text;
 using ObjectFilter.Emit;
 using ObjectFilter.Reflection;
+using ObjectFilter.Syntax;
 
 namespace ObjectFilter.Completion;
 
@@ -105,7 +106,13 @@ public class CompletionContext(TypeInfo root) : ICompletionContext
         return Candidates.GetCandidates(previousToken, _propertyInfo[tokenPosition]);
     }
 
-    public Result<Func<object?, bool>, Error> CreateFilter(TextBuffer texts) => Emitter.Emit(texts, Root)!;
+    public Result<Func<object?, bool>, Error> CreateFilter(TextBuffer texts)
+    {
+        var node = Parser.Parse(texts);
+        if (node.IsNull) return ErrorExtensions.UnknownSyntaxError;
+
+        return Emitter.Emit(node, Root)!;
+    }
 
     public string GetErrorMessage(int code) => ((ErrorCode)code).ToString();
 }
