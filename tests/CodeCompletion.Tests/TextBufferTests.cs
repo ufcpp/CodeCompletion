@@ -143,6 +143,109 @@ public class TextBufferTests
         Assert.True(buffer.GetCurrentToken().IsEmpty);
     }
 
+    [Theory]
+    [InlineData("alpha beta")]
+    [InlineData("𩸽価格<=350")]
+    [InlineData("\"text\"")]
+    [InlineData("")]
+    public void CursorPositionMatchesArbitraryPositionWhileMoving(string text)
+    {
+        var buffer = new TextBuffer();
+        buffer.Reset(text);
+        AssertCurrentPosition(buffer);
+
+        foreach (var move in new[] { CursorMove.Back, CursorMove.Forward })
+        {
+            for (var i = 0; i <= buffer.TotalLength; i++)
+            {
+                buffer.Move(move);
+                AssertCurrentPosition(buffer);
+            }
+        }
+
+        foreach (var move in new[] { CursorMove.StartText, CursorMove.EndToken, CursorMove.EndToken,
+                                     CursorMove.StartToken, CursorMove.StartToken, CursorMove.EndText })
+        {
+            buffer.Move(move);
+            AssertCurrentPosition(buffer);
+        }
+    }
+
+    [Theory]
+    [InlineData(CursorMove.Back)]
+    [InlineData(CursorMove.Forward)]
+    [InlineData(CursorMove.StartToken)]
+    [InlineData(CursorMove.EndToken)]
+    public void CursorPositionMatchesArbitraryPositionAfterEdits(CursorMove remove)
+    {
+        var buffer = new TextBuffer();
+        buffer.Reset("alpha beta");
+        buffer.Move(CursorMove.StartText);
+        buffer.Move(CursorMove.EndToken);
+        buffer.Move(CursorMove.Forward);
+        buffer.Move(CursorMove.Forward);
+        buffer.Remove(remove);
+        AssertCurrentPosition(buffer);
+
+        buffer.Insert("𩸽");
+        AssertCurrentPosition(buffer);
+        buffer.Insert("=");
+        AssertCurrentPosition(buffer);
+        buffer.Insert(" ");
+        AssertCurrentPosition(buffer);
+        buffer.Replace("replacement");
+        AssertCurrentPosition(buffer);
+        buffer.Replace("");
+        AssertCurrentPosition(buffer);
+
+        buffer.Move(CursorMove.Back);
+        AssertCurrentPosition(buffer);
+        buffer.Remove(CursorMove.Back);
+        AssertCurrentPosition(buffer);
+        buffer.Move(CursorMove.StartText);
+        AssertCurrentPosition(buffer);
+        buffer.Remove(CursorMove.Forward);
+        AssertCurrentPosition(buffer);
+        buffer.Reset("\"quoted\"");
+        AssertCurrentPosition(buffer);
+        buffer.Reset("");
+        AssertCurrentPosition(buffer);
+    }
+
+    [Fact]
+    public void SplitAndReplaceInMiddleOfTextKeepCursorOnNewTokens()
+    {
+        var buffer = new TextBuffer();
+        buffer.Reset("alpha beta");
+        buffer.Move(CursorMove.StartText);
+        buffer.Move(CursorMove.Forward);
+        buffer.Move(CursorMove.Forward);
+
+        buffer.Insert("=");
+        Assert.Equal(["al", "=pha", "beta"], buffer.Tokens.ToArray().Select(t => t.Span.ToString()));
+        Assert.Equal(4, buffer.Cursor);
+        Assert.Equal((1, 1), buffer.GetPosition());
+        AssertCurrentPosition(buffer);
+
+        buffer.Replace("!");
+        Assert.Equal(["al", "!", "", "beta"], buffer.Tokens.ToArray().Select(t => t.Span.ToString()));
+        Assert.Equal(5, buffer.Cursor);
+        Assert.Equal((2, 0), buffer.GetPosition());
+        AssertCurrentPosition(buffer);
+
+        buffer.Move(CursorMove.Back);
+        Assert.Equal(4, buffer.Cursor);
+        Assert.Equal((1, 1), buffer.GetPosition());
+        AssertCurrentPosition(buffer);
+    }
+
+    private static void AssertCurrentPosition(TextBuffer buffer)
+    {
+        var position = buffer.GetPosition(buffer.Cursor);
+        Assert.Equal(position, buffer.GetPosition());
+        Assert.Equal(buffer.Tokens[position.tokenIndex].Span.ToString(), buffer.GetCurrentToken().ToString());
+    }
+
     [Fact]
     public void TryFormatReportsInsufficientDestination()
     {

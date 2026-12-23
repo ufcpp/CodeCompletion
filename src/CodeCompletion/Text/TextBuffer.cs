@@ -12,6 +12,8 @@ namespace CodeCompletion.Text;
 public class TextBuffer : ISpanFormattable
 {
     private int _cursor;
+    private int _tokenIndex;
+    private int _tokenPosition;
 
     private readonly List<Token> _tokens = [new Token()];
 
@@ -46,44 +48,42 @@ public class TextBuffer : ISpanFormattable
             case CursorMove.Back:
                 if (_cursor == 0) return;
                 _cursor--;
+                if (_tokenPosition > 0) _tokenPosition--;
+                else _tokenPosition = _tokens[--_tokenIndex].Written;
                 break;
             case CursorMove.Forward:
-                if (_cursor >= TotalLength) return;
-                _cursor++;
+                if (_tokenPosition < _tokens[_tokenIndex].Written)
+                {
+                    _cursor++;
+                    _tokenPosition++;
+                }
+                else if (_tokenIndex + 1 < _tokens.Count)
+                {
+                    _cursor++;
+                    _tokenIndex++;
+                    _tokenPosition = 0;
+                }
                 break;
             case CursorMove.StartText:
                 _cursor = 0;
+                _tokenIndex = 0;
+                _tokenPosition = 0;
                 break;
             case CursorMove.EndText:
                 _cursor = TotalLength;
+                _tokenIndex = _tokens.Count - 1;
+                _tokenPosition = _tokens[_tokenIndex].Written;
                 break;
             case CursorMove.StartToken:
-                {
-                    var (_, position) = GetPosition();
-                    if (position == 0)
-                    {
-                        goto case CursorMove.Back;
-                    }
-                    else
-                    {
-                        _cursor -= position;
-                    }
-                }
+                if (_tokenPosition == 0) goto case CursorMove.Back;
+                _cursor -= _tokenPosition;
+                _tokenPosition = 0;
                 break;
             case CursorMove.EndToken:
-                {
-                    var (token, position) = GetPosition();
-                    var written = _tokens[token].Written;
-                    if (position == written)
-                    {
-                        goto case CursorMove.Forward;
-                    }
-                    else
-                    {
-                        _cursor -= position;
-                        _cursor += written;
-                    }
-                }
+                var written = _tokens[_tokenIndex].Written;
+                if (_tokenPosition == written) goto case CursorMove.Forward;
+                _cursor += written - _tokenPosition;
+                _tokenPosition = written;
                 break;
             default:
                 break;
@@ -91,16 +91,16 @@ public class TextBuffer : ISpanFormattable
     }
 
     /// <summary>
-    /// <paramref name="token"/> 版のトークンを前のトークンと結合する。
+    /// <paramref name="tokenIndex"/> 番のトークンを前のトークンと結合する。
     /// </summary>
-    private void MergeToken(int token)
+    private void MergeToken(int tokenIndex)
     {
         var tokens = CollectionsMarshal.AsSpan(_tokens);
 
-        if (token >= tokens.Length) return;
+        if (tokenIndex >= tokens.Length) return;
 
-        tokens[token - 1].Insert(tokens[token - 1].Written, tokens[token].Span);
-        _tokens.RemoveAt(token);
+        tokens[tokenIndex - 1].Insert(tokens[tokenIndex - 1].Written, tokens[tokenIndex].Span);
+        _tokens.RemoveAt(tokenIndex);
 
     }
 
@@ -109,53 +109,62 @@ public class TextBuffer : ISpanFormattable
     /// </summary>
     public void Remove(CursorMove move)
     {
-        var (token, position) = GetPosition();
+        var tokenIndex = _tokenIndex;
+        var tokenPosition = _tokenPosition;
         var tokens = CollectionsMarshal.AsSpan(_tokens);
-        ref var t = ref tokens[token];
+        ref var t = ref tokens[tokenIndex];
 
         switch (move)
         {
             case CursorMove.Back:
-                if (position == 0)
+                if (tokenPosition == 0)
                 {
-                    if (token == 0) return;
-                    MergeToken(token);
+                    if (tokenIndex == 0) return;
+                    var previousLength = tokens[tokenIndex - 1].Written;
+                    MergeToken(tokenIndex);
                     _cursor--;
+                    _tokenIndex--;
+                    _tokenPosition = previousLength;
                     return;
                 }
 
-                t.Remove((position - 1)..position);
+                t.Remove((tokenPosition - 1)..tokenPosition);
                 _cursor--;
+                _tokenPosition--;
                 break;
             case CursorMove.Forward:
-                if (position == t.Span.Length)
+                if (tokenPosition == t.Span.Length)
                 {
-                    MergeToken(token + 1);
+                    MergeToken(tokenIndex + 1);
                     return;
                 }
 
-                t.Remove(position..(position + 1));
+                t.Remove(tokenPosition..(tokenPosition + 1));
                 break;
             case CursorMove.StartToken:
-                if (position == 0)
+                if (tokenPosition == 0)
                 {
-                    if (token == 0) return;
-                    MergeToken(token);
+                    if (tokenIndex == 0) return;
+                    var previousLength = tokens[tokenIndex - 1].Written;
+                    MergeToken(tokenIndex);
                     _cursor--;
+                    _tokenIndex--;
+                    _tokenPosition = previousLength;
                     return;
                 }
 
-                t.Remove(..position);
-                _cursor -= position;
+                t.Remove(..tokenPosition);
+                _cursor -= tokenPosition;
+                _tokenPosition = 0;
                 break;
             case CursorMove.EndToken:
-                if (position == t.Span.Length)
+                if (tokenPosition == t.Span.Length)
                 {
-                    MergeToken(token + 1);
+                    MergeToken(tokenIndex + 1);
                     return;
                 }
 
-                t.Remove(position..);
+                t.Remove(tokenPosition..);
                 break;
         }
     }
@@ -166,8 +175,9 @@ public class TextBuffer : ISpanFormattable
     public void Insert(ReadOnlySpan<char> s)
     {
         var tokens = CollectionsMarshal.AsSpan(_tokens);
-        var (token, position) = GetPosition(tokens, _cursor);
-        ref var currentToken = ref tokens[token];
+        var tokenIndex = _tokenIndex;
+        var tokenPosition = _tokenPosition;
+        ref var currentToken = ref tokens[tokenIndex];
 
         //todo: s.EnumerateRunes でループ回す？
         // IME で長文入力したときだけが関係するんだけど。
@@ -184,30 +194,30 @@ public class TextBuffer : ISpanFormattable
                 break;
             case TokenSplit.InsertThenSplit:
                 insert(ref currentToken, s);
-                position += s.Length;
+                tokenPosition += s.Length;
                 split(ref currentToken);
                 break;
             case TokenSplit.SplitThenInsert:
                 split(ref currentToken);
-                if (position <= currentToken.Written)
-                {
-                    position = 0;
-                    insert(ref CollectionsMarshal.AsSpan(_tokens)[token + 1], s);
-                }
+                tokenPosition = 0;
+                insert(ref CollectionsMarshal.AsSpan(_tokens)[tokenIndex + 1], s);
                 break;
         }
 
         void split(ref Token currentToken)
         {
-            var newToken = currentToken.Split(position);
-            _tokens.Insert(token + 1, newToken);
+            var newToken = currentToken.Split(tokenPosition);
+            _tokens.Insert(tokenIndex + 1, newToken);
             _cursor++;
+            _tokenIndex = tokenIndex + 1;
+            _tokenPosition = 0;
         }
 
         void insert(ref Token currentToken, ReadOnlySpan<char> s)
         {
-            currentToken.Insert(position, s);
+            currentToken.Insert(tokenPosition, s);
             _cursor += s.Length;
+            _tokenPosition += s.Length;
         }
     }
 
@@ -215,18 +225,17 @@ public class TextBuffer : ISpanFormattable
     {
         // 今のトークンを丸ごと置き換え。
         var tokens = CollectionsMarshal.AsSpan(_tokens);
-        var (token, _) = GetPosition(tokens, _cursor);
-        ref var currentToken = ref tokens[token];
+        var tokenIndex = _tokenIndex;
+        ref var currentToken = ref tokens[tokenIndex];
         currentToken.Replace(s);
 
         // たぶん、後ろに新規トークン挿入した方がストレスなさげ。
-        _tokens.Insert(token + 1, new());
+        _tokens.Insert(tokenIndex + 1, new());
 
         // カーソル位置は末尾(というか、新規挿入したトークンの先頭)に移動。
-        _cursor = PositionAtEndOfToken(token);
-
-        int PositionAtEndOfToken(int token)
-            => _tokens.Take(token + 1).Sum(x => x.Written) + token + 1;
+        _cursor += s.Length - _tokenPosition + 1;
+        _tokenIndex = tokenIndex + 1;
+        _tokenPosition = 0;
     }
 
     /// <summary>
@@ -235,37 +244,31 @@ public class TextBuffer : ISpanFormattable
     public ReadOnlySpan<char> GetCurrentToken()
     {
         var tokens = CollectionsMarshal.AsSpan(_tokens);
-        var (token, _) = GetPosition(tokens, _cursor);
-
-        if (token >= tokens.Length) return default;
-
-        ref var currentToken = ref tokens[token];
-
-        return currentToken.Span;
+        return tokens[_tokenIndex].Span;
     }
 
     /// <summary>
     /// <see cref="Cursor"/> 位置が何トークン目の何文字目かを取得。
     /// </summary>
-    public (int token, int position) GetPosition() => GetPosition(_cursor);
+    public (int tokenIndex, int tokenPosition) GetPosition() => (_tokenIndex, _tokenPosition);
 
-    public (int token, int position) GetPosition(int cursor)
+    public (int tokenIndex, int tokenPosition) GetPosition(int cursor)
         => GetPosition(CollectionsMarshal.AsSpan(_tokens), cursor);
 
-    private static (int token, int position) GetPosition(Span<Token> tokens, int cursor)
+    private static (int tokenIndex, int tokenPosition) GetPosition(Span<Token> tokens, int cursor)
     {
-        int pos = 0;
-        var index = 0;
+        int tokenPosition = 0;
+        var tokenIndex = 0;
         foreach (ref var t in tokens)
         {
-            pos = cursor;
+            tokenPosition = cursor;
             cursor -= t.Written;
             if (cursor <= 0) break;
-            index++;
+            tokenIndex++;
             cursor--;
         }
 
-        return (index, pos);
+        return (tokenIndex, tokenPosition);
     }
 
     public override string ToString() => ToString(null, null);
@@ -313,7 +316,9 @@ public class TextBuffer : ISpanFormattable
     {
         _tokens.Clear();
         _tokens.Add(new());
-        _cursor = TotalLength;
+        _cursor = 0;
+        _tokenIndex = 0;
+        _tokenPosition = 0;
 
         while (source.Length > 0)
         {
