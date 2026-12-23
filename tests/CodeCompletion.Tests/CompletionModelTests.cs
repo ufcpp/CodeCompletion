@@ -1,4 +1,5 @@
 using CodeCompletion.Completion;
+using CodeCompletion.Text;
 
 namespace CodeCompletion.Tests;
 
@@ -74,6 +75,26 @@ public class CompletionModelTests
         model.Prev();
         Assert.True(model.Complete());
         Assert.Equal("alpha beta gamma gamma alpha", model.Texts.ToString());
+    }
+
+    [Fact]
+    public void RefreshAndCompleteUseTokenAtCursor()
+    {
+        var model = new CompletionModel(new Language(new(null, [new("apple"), new("beta")])));
+        model.Reset("ap=be");
+        Assert.Equal(["beta"], model.Candidates.Select(c => c.Text));
+
+        model.Texts.Move(CursorMove.StartText);
+        model.Refresh();
+        Assert.Equal(["apple"], model.Candidates.Select(c => c.Text));
+        Assert.True(model.Complete());
+        Assert.Equal("apple=be", model.Texts.ToString());
+
+        model.Texts.Move(CursorMove.EndText);
+        model.Refresh();
+        Assert.Equal(["beta"], model.Candidates.Select(c => c.Text));
+        Assert.True(model.Complete());
+        Assert.Equal("apple=beta", model.Texts.ToString());
     }
 
     [Fact]

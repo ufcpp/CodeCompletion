@@ -37,9 +37,9 @@ public class CompletionModel(ILanguageModel language)
 
     private void GetCandidates()
     {
-        (var tokenIndex, (Description, var candidates)) = Language.GetCandidates(Texts);
+        (Description, var candidates) = Language.GetCandidates(Texts);
 
-        var text = Texts.Tokens[tokenIndex].Span;
+        var text = Texts.GetCurrentToken();
         FilterCandidates(text, candidates);
     }
 

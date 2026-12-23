@@ -13,14 +13,14 @@ public class LanguageModel(TypeInfo root) : ILanguageModel
 
     private readonly PropertyHierarchy _propertyInfo = new();
 
-    public (int tokenIndex, CandidateList candidates) GetCandidates(TextBuffer texts)
+    public CandidateList GetCandidates(TextBuffer texts)
     {
         _propertyInfo.Refresh(texts, Root);
 
         var (tokenIndex, _) = texts.GetPosition();
         var previousToken = tokenIndex == 0 ? "" : texts.Tokens[tokenIndex - 1].Span;
 
-        return (tokenIndex, Candidates.GetCandidates(previousToken, _propertyInfo[tokenIndex]));
+        return Candidates.GetCandidates(previousToken, _propertyInfo[tokenIndex]);
     }
 
     public Result<Func<object?, bool>, Error> CreateFilter(TextBuffer texts)

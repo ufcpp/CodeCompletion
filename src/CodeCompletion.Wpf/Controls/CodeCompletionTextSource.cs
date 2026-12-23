@@ -16,12 +16,12 @@ internal class CodeCompletionTextSource(ViewModel viewModel, CommonTextPropertie
     public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit)
     {
         var buffer = viewModel.Texts;
-        var (token, pos) = buffer.GetPosition(textSourceCharacterIndexLimit);
-        var array = buffer.Tokens[token].ArraySegment;
+        var (tokenIndex, tokenPosition) = buffer.GetPosition(textSourceCharacterIndexLimit);
+        var array = buffer.Tokens[tokenIndex].ArraySegment;
 
-        var range = new CharacterBufferRange(array.Array, 0, pos);
+        var range = new CharacterBufferRange(array.Array, 0, tokenPosition);
 
-        return new(pos, new(CultureInfo.InvariantCulture, range));
+        return new(tokenPosition, new(CultureInfo.InvariantCulture, range));
     }
 
     public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex)
@@ -35,15 +35,15 @@ internal class CodeCompletionTextSource(ViewModel viewModel, CommonTextPropertie
 
         if (textSourceCharacterIndex > buffer.TotalLength) return _end;
 
-        var (token, pos) = buffer.GetPosition(textSourceCharacterIndex);
-        var array = buffer.Tokens[token].ArraySegment;
+        var (tokenIndex, tokenPosition) = buffer.GetPosition(textSourceCharacterIndex);
+        var array = buffer.Tokens[tokenIndex].ArraySegment;
 
         if (array.Count == 0) return new TextCharacters(" ", GetTextRunProperties(0));
-        if (array.Count == pos) return new TextCharacters(" ", GetTextRunProperties(0));
+        if (array.Count == tokenPosition) return new TextCharacters(" ", GetTextRunProperties(0));
 
-        var props = viewModel.IsErrorToken(token)
-            ? new GenericTextRunProperties(_tokenBrushes[GetBrushIndex(buffer.Tokens[token].Span)], textRunProperties, ErrorStyle.Background, ErrorStyle.Decorations)
-            : GetTextRunProperties(buffer.Tokens[token].Span);
+        var props = viewModel.IsErrorToken(tokenIndex)
+            ? new GenericTextRunProperties(_tokenBrushes[GetBrushIndex(buffer.Tokens[tokenIndex].Span)], textRunProperties, ErrorStyle.Background, ErrorStyle.Decorations)
+            : GetTextRunProperties(buffer.Tokens[tokenIndex].Span);
         return new TextCharacters(array.Array, 0, array.Count, props);
     }
 

@@ -7,7 +7,7 @@ namespace CodeCompletion.Completion;
 /// </summary>
 public interface ILanguageModel
 {
-    (int tokenIndex, CandidateList candidates) GetCandidates(TextBuffer texts);
+    CandidateList GetCandidates(TextBuffer texts);
 
     /// <summary>
     /// 現在の入力からフィルターを生成する。入力エラーは結果の Error で返す。

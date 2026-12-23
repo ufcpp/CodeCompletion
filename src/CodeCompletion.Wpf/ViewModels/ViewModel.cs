@@ -104,16 +104,16 @@ public class ViewModel : INotifyPropertyChanged
     public string? ErrorMessage => Error is { } error ? Language.GetErrorMessage(error.Code) : null;
 
     /// <summary>
-    /// <paramref name="token"/> 番目のトークンが <see cref="Error"/> の範囲に含まれるか。
+    /// <paramref name="tokenIndex"/> 番目のトークンが <see cref="Error"/> の範囲に含まれるか。
     /// エラーの範囲が空 (位置不明) の場合は全トークンをエラー扱い。
     /// </summary>
-    public bool IsErrorToken(int token)
+    public bool IsErrorToken(int tokenIndex)
     {
         if (Error is not { } error) return false;
 
         var (offset, length) = error.Span.GetOffsetAndLength(Texts.Tokens.Length);
         if (length == 0) return true;
-        return offset <= token && token < offset + length;
+        return offset <= tokenIndex && tokenIndex < offset + length;
     }
 
     public void Filter()

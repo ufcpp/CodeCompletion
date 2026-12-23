@@ -23,20 +23,19 @@ public class LanguageModelTests
         public int 人口 { get; set; }
     }
 
-    private static (int tokenIndex, string[] candidates) GetCandidates(string text)
+    private static string[] GetCandidates(string text)
     {
         var buffer = new TextBuffer();
         buffer.Reset(text);
         var model = new LanguageModel(new(typeof(Item), new DefaultTypeProvider()));
-        var (index, list) = model.GetCandidates(buffer);
-        return (index, list.Candidates.Select(candidate => candidate.Text).ToArray());
+        var list = model.GetCandidates(buffer);
+        return list.Candidates.Select(candidate => candidate.Text).ToArray();
     }
 
     [Fact]
     public void EmptyInputSuggestsRootProperties()
     {
-        var (index, candidates) = GetCandidates("");
-        Assert.Equal(0, index);
+        var candidates = GetCandidates("");
         Assert.Contains("Count", candidates);
         Assert.Contains("Enabled", candidates);
     }
@@ -44,8 +43,7 @@ public class LanguageModelTests
     [Fact]
     public void BooleanComparisonSuggestsBooleanValues()
     {
-        var (index, candidates) = GetCandidates("Enabled= ");
-        Assert.Equal(2, index);
+        var candidates = GetCandidates("Enabled= ");
         Assert.Equal(new[] { "true", "false" }, candidates);
     }
 
@@ -54,7 +52,7 @@ public class LanguageModelTests
     {
         var buffer = new TextBuffer();
         var language = new LanguageModel(new(typeof(Item), new DefaultTypeProvider()));
-        var (_, list) = language.GetCandidates(buffer);
+        var list = language.GetCandidates(buffer);
         var candidates = list.Candidates.ToArray();
 
         Assert.Equal("魚の数 🐟 𩸽! 42", Assert.Single(candidates, c => c.Text == nameof(Item.FishCount)).Description);
