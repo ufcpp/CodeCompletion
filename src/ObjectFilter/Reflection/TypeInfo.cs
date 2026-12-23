@@ -28,8 +28,8 @@ public readonly struct TypeInfo
     public CandidateList? Candidates => _typeOrCandidates as CandidateList?;
 
     public PropertyInfoList GetProperties() => new(TypeProvider.GetProperties(Type), TypeProvider);
-    public PropertyInfo? GetProperty(string name) => TypeProvider.GetProperty(Type, name) is { } p ? new (p, TypeProvider) : null;
-    public TypeInfo? GetElementType() => TypeProvider.GetElementType(Type) is { } et ? new (et, TypeProvider) : null;
+    public PropertyInfo? GetProperty(string name) => TypeProvider.GetProperty(Type, name) is { } p ? new(p, TypeProvider) : null;
+    public TypeInfo? GetElementType() => TypeProvider.GetElementType(Type) is { } et ? new(et, TypeProvider) : null;
     public TypeInfoList GetSubTypes() => new(TypeProvider.GetSubTypes(Type), TypeProvider);
     public string Name => Type!.Name;
     public string? Description => Candidates?.Description ?? TypeProvider.GetDerscription(Type);

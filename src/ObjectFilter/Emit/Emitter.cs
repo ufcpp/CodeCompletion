@@ -102,7 +102,7 @@ internal class Emitter
 
         // member (A=1, B=2) みたいなのの、() の部分。
         // Comma, Or, And なので Emit 呼ぶ。
-        if(node.Type != NodeType.Member) return EmitInternal(node, type);
+        if (node.Type != NodeType.Member) return EmitInternal(node, type);
 
         var name = node.Span[0].Span.ToString();
         if (name is ['.', ..] && GetIntrinsicType(name) is { } it)

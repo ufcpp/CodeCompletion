@@ -169,7 +169,7 @@ public partial class CodeCompletionControl : ContentControl
 
     internal void UpdateCaret(double x)
     {
-        if(!IsLoaded) return;
+        if (!IsLoaded) return;
         _caret.Update(x, CanvasHeight);
         _popup.HorizontalOffset = x;
         SetVisible(IsFocused);

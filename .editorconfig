@@ -1,19 +1,11 @@
 [*]
 charset = utf-8
 end_of_line = lf
+insert_final_newline = true
 
 [*.cs]
-charset = utf-8
-end_of_line = lf
-
 csharp_style_namespace_declarations=file_scoped:suggestion
 
-[*.csproj]
-charset = utf-8
-end_of_line = lf
+[*.{csproj,props,targets,slnx,json,xml}]
 indent_size = 2
 indent_style = space
-
-[*.slnx]
-charset = utf-8
-end_of_line = lf
