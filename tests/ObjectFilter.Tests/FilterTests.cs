@@ -1,6 +1,5 @@
 using CodeCompletion.Text;
 using ObjectFilter.Completion;
-using ObjectFilter.Emit;
 using ObjectFilter.Reflection;
 
 namespace ObjectFilter.Tests;
@@ -37,13 +36,36 @@ public class FilterTests
     [InlineData("Missing=1", ErrorCode.PropertyNotFound)]
     [InlineData("Age=abc", ErrorCode.InvalidOperand)]
     [InlineData("Name~\"[\"", ErrorCode.InvalidRegex)]
-    [InlineData("Age=", ErrorCode.UnknownSyntaxError)]
+    [InlineData("Age=", ErrorCode.SyntaxMissingOperand)]
     public void InvalidExpressionsReturnSpecificErrors(string expression, ErrorCode expected)
     {
         var result = Create(expression);
         Assert.True(result.IsError);
         Assert.Null(result.Value);
         Assert.Equal((int)expected, result.Error!.Code);
+    }
+
+    [Theory]
+    [InlineData("Missing=1", ErrorCode.PropertyNotFound, "Missing")]
+    [InlineData("Age=abc", ErrorCode.InvalidOperand, "abc")]
+    [InlineData("Name~\"[\"", ErrorCode.InvalidRegex, "\"[\"")]
+    [InlineData("Age=", ErrorCode.SyntaxMissingOperand, "=")]
+    [InlineData("(Age=1", ErrorCode.SyntaxMissingClosingParenthesis, "1")]
+    [InlineData("Age=1)", ErrorCode.SyntaxUnexpectedToken, ")")]
+    public void ErrorsIdentifyOffendingToken(string expression, ErrorCode expected, string token)
+    {
+        var buffer = new TextBuffer();
+        buffer.Reset(expression);
+        var language = new LanguageModel(new(typeof(Person), new DefaultTypeProvider()));
+
+        var result = language.CreateFilter(buffer);
+
+        Assert.NotNull(result.Error);
+        Assert.Equal((int)expected, result.Error.Code);
+        var (start, length) = result.Error.Span.GetOffsetAndLength(buffer.Tokens.Length);
+        Assert.Equal(1, length);
+        Assert.Equal(token, buffer.Tokens[start].Span.ToString());
+        Assert.NotEqual(expected.ToString(), language.GetErrorMessage(result.Error.Code));
     }
 
     [Fact]

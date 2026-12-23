@@ -25,7 +25,7 @@ public readonly struct TypeInfo
     }
 
     public Type Type => _typeOrCandidates is Type t ? t : typeof(string);
-    public CandidateList? Candidates => _typeOrCandidates as CandidateList?;
+    public CandidateList? Candidates => _typeOrCandidates as CandidateList;
 
     public PropertyInfoList GetProperties() => new(TypeProvider.GetProperties(Type), TypeProvider);
     public PropertyInfo? GetProperty(string name) => TypeProvider.GetProperty(Type, name) is { } p ? new(p, TypeProvider) : null;

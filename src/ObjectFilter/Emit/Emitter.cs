@@ -16,12 +16,16 @@ internal class Emitter
         return new(matcher.Match);
     }
 
-    private static Res EmitInternal(Node node, TypeInfo type) => node.Type switch
+    private static Res EmitInternal(Node node, TypeInfo type)
     {
-        NodeType.Null => ErrorExtensions.UnknownSyntaxError,
-        NodeType.Comma or NodeType.Or or NodeType.And => EmitChildren(node, type),
-        _ => Primary(node, type),
-    };
+        System.Diagnostics.Debug.Assert(!node.IsNull);
+
+        return node.Type switch
+        {
+            NodeType.Comma or NodeType.Or or NodeType.And => EmitChildren(node, type),
+            _ => Primary(node, type),
+        };
+    }
 
     private static Res EmitChildren(Node node, TypeInfo type)
     {
@@ -54,8 +58,6 @@ internal class Emitter
 
     private static Res Primary(Node node, TypeInfo type)
     {
-        if (node.IsNull) return ErrorExtensions.UnknownSyntaxError;
-
         // Array X = 1 とか書いて、C# でいう x.Array.Any(x => x.X == 1) 扱い。
         if (type.GetElementType() is { } et)
         {

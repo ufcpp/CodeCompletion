@@ -11,4 +11,4 @@ public record struct Candidate(string Text, string? Description = null);
 /// </summary>
 /// <param name="Description">説明。</param>
 /// <param name="Candidates">候補一覧。</param>
-public record struct CandidateList(string? Description, IEnumerable<Candidate> Candidates);
+public record CandidateList(string? Description, IEnumerable<Candidate> Candidates);

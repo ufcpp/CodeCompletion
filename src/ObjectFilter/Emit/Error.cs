@@ -3,18 +3,6 @@ using ObjectFilter.Syntax;
 
 namespace ObjectFilter.Emit;
 
-public enum ErrorCode
-{
-    None,
-    UnknownSyntaxError,
-    PropertyNotFound,
-    InvalidIntrinsic,
-    InvalidOperator,
-    InvalidOperand,
-    UnsupportedType,
-    InvalidRegex,
-}
-
 /// <summary>
 /// <see cref="Result{TValue, TError}"/> 都合で値型そのままを使えないので…
 /// </summary>
@@ -30,8 +18,6 @@ internal record BoxedErrorCode(ErrorCode Code)
 
 internal static class ErrorExtensions
 {
-    public static readonly Error UnknownSyntaxError = new(default, (int)ErrorCode.UnknownSyntaxError);
-
     /// <summary>
     /// <see cref="Node"/> から、ソース中のどの区間で、どういうトークンの時にエラーになったかの情報を足す。
     /// </summary>
@@ -46,5 +32,15 @@ internal static class ErrorExtensions
     /// <see cref="Node"/> から、ソース中のどの区間で、どういうトークンの時にエラーになったかの情報を足す。
     /// </summary>
     public static Error With(this BoxedErrorCode e, Node node)
-        => new(node.Range, (int)e.Code);
+    {
+        var start = node.Range.Start.Value;
+        var end = node.Range.End.Value;
+        var range = e.Code switch
+        {
+            ErrorCode.PropertyNotFound or ErrorCode.InvalidIntrinsic or ErrorCode.InvalidOperator => start..(start + 1),
+            ErrorCode.InvalidOperand or ErrorCode.InvalidRegex when end - start >= 2 => (end - 1)..end,
+            _ => node.Range,
+        };
+        return new(range, (int)e.Code);
+    }
 }

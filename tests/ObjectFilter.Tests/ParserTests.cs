@@ -9,7 +9,8 @@ public class ParserTests
     {
         var buffer = new TextBuffer();
         buffer.Reset(source);
-        return Parser.Parse(buffer);
+        var (node, _) = Parser.Parse(buffer);
+        return node;
     }
 
     [Theory]
@@ -82,4 +83,80 @@ public class ParserTests
     [InlineData("Age=1&")]
     public void IncompleteExpressionsProduceNullNode(string source)
         => Assert.True(Parse(source).IsNull);
+
+    [Theory]
+    [InlineData("", ErrorCode.SyntaxMissingExpression, "")]
+    [InlineData("()", ErrorCode.SyntaxMissingExpression, ")")]
+    [InlineData("A=1&", ErrorCode.SyntaxMissingExpression, "&")]
+    [InlineData("A=1|)", ErrorCode.SyntaxMissingExpression, ")")]
+    [InlineData("A=1,", ErrorCode.SyntaxMissingExpression, ",")]
+    [InlineData("Age", ErrorCode.SyntaxMissingOperator, "Age")]
+    [InlineData("Age 12", ErrorCode.SyntaxMissingOperator, "12")]
+    [InlineData("Age=", ErrorCode.SyntaxMissingOperand, "=")]
+    [InlineData("Age=)", ErrorCode.SyntaxMissingOperand, ")")]
+    [InlineData("Age=\"unfinished", ErrorCode.SyntaxUnterminatedString, "\"unfinished")]
+    [InlineData("(Age=1", ErrorCode.SyntaxMissingClosingParenthesis, "1")]
+    [InlineData("((Age=1)", ErrorCode.SyntaxMissingClosingParenthesis, ")")]
+    [InlineData("Age=1)", ErrorCode.SyntaxUnexpectedToken, ")")]
+    [InlineData("Age=1 Other=2", ErrorCode.SyntaxUnexpectedToken, "Other")]
+    [InlineData("Age=@", ErrorCode.SyntaxUnexpectedToken, "@")]
+    [InlineData("Age!1", ErrorCode.SyntaxUnexpectedToken, "!")]
+    [InlineData("A=1|(B=2&C=)", ErrorCode.SyntaxMissingOperand, ")")]
+    [InlineData("A(B(C=1&))", ErrorCode.SyntaxMissingExpression, ")")]
+    [InlineData("A=1&(B=2|C=3 D=4)", ErrorCode.SyntaxMissingClosingParenthesis, "D")]
+    public void InvalidExpressionsReportTokenRanges(string source, ErrorCode expected, string token)
+    {
+        var buffer = new TextBuffer();
+        buffer.Reset(source);
+
+        var (node, error) = Parser.Parse(buffer);
+
+        Assert.True(node.IsNull);
+        Assert.NotNull(error);
+        Assert.Equal((int)expected, error.Code);
+        var (start, length) = error.Span.GetOffsetAndLength(buffer.Tokens.Length);
+        Assert.Equal(1, length);
+        Assert.Equal(token, buffer.Tokens[start].Span.ToString());
+    }
+
+    [Theory]
+    [InlineData("((A=1|B=2)&C=3)")]
+    [InlineData("A(B=1,(C=2|D=3))")]
+    [InlineData("A=1 ")]
+    [InlineData("A=\"hello\"")]
+    public void ValidNestedExpressionsHaveNoDiagnostic(string source)
+    {
+        var buffer = new TextBuffer();
+        buffer.Reset(source);
+
+        var (node, error) = Parser.Parse(buffer);
+
+        Assert.False(node.IsNull);
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void RepeatedOperatorsRetainRightAssociativeTree()
+    {
+        var node = Parse("A=1|B=2|C=3");
+
+        Assert.Equal(NodeType.Or, node.Type);
+        Assert.Equal("A", node.Left.Span[0].Span.ToString());
+        Assert.Equal(NodeType.Or, node.Right.Type);
+        Assert.Equal("B", node.Right.Left.Span[0].Span.ToString());
+        Assert.Equal("C", node.Right.Right.Span[0].Span.ToString());
+    }
+
+    [Fact]
+    public void NestedParenthesesPreservePrecedenceAndMemberAccess()
+    {
+        var node = Parse("A(B=1|(C=2&D=3))");
+
+        Assert.Equal(NodeType.Member, node.Type);
+        Assert.Equal(NodeType.Or, node.Left.Type);
+        Assert.Equal(NodeType.Member, node.Left.Left.Type);
+        Assert.Equal(NodeType.And, node.Left.Right.Type);
+        Assert.Equal(NodeType.Member, node.Left.Right.Left.Type);
+        Assert.Equal(NodeType.Member, node.Left.Right.Right.Type);
+    }
 }

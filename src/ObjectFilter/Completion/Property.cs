@@ -1,3 +1,4 @@
+using CodeCompletion;
 using CodeCompletion.Completion;
 using CodeCompletion.Text;
 using ObjectFilter.Reflection;
@@ -48,7 +49,7 @@ internal class PropertyHierarchy
 
     public PropertyHierarchyNode this[int tokenIndex] => _propertyInfo[tokenIndex];
 
-    public void Refresh(TextBuffer texts, TypeInfo root)
+    public Error? Refresh(TextBuffer texts, TypeInfo root, int tokenIndex)
     {
         _propertyInfo.Clear();
 
@@ -58,29 +59,65 @@ internal class PropertyHierarchy
         _propertyInfo.Add(new(property, property));
 
         var tokens = texts.Tokens;
+        var expectingValue = false;
+        var termComplete = false;
 
-        for (int i = 0; i < tokens.Length; i++)
+        for (int i = 0; i < tokenIndex; i++)
         {
             var text = tokens[i].Span;
+            var category = Tokenizer.Categorize(text);
 
             if (text is "(")
             {
                 parent.Push(property);
+                expectingValue = false;
+                termComplete = false;
             }
             else if (text is ")" && parent.Count > 1)
             {
                 property = parent.Pop();
+                expectingValue = false;
+                termComplete = true;
             }
             else if (text is "," or "|" or "&")
             {
                 property = parent.Peek();
+                expectingValue = false;
+                termComplete = false;
             }
-            else if (GetProperty(text, _propertyInfo[^1]) is { } p)
+            else if (category == TokenCategory.Comparison)
             {
+                expectingValue = true;
+            }
+            else if (expectingValue && category != TokenCategory.Empty)
+            {
+                expectingValue = false;
+                termComplete = true;
+            }
+            else if (!termComplete && category is TokenCategory.Identifier or TokenCategory.DotIntrinsics)
+            {
+                if (category == TokenCategory.DotIntrinsics && !IsValidIntrinsic(text, property))
+                    return new(i..(i + 1), (int)ErrorCode.InvalidIntrinsic);
+                if (GetProperty(text, _propertyInfo[^1]) is not { } p)
+                    return new(i..(i + 1), (int)(category == TokenCategory.Identifier ? ErrorCode.PropertyNotFound : ErrorCode.InvalidIntrinsic));
                 property = p;
             }
             _propertyInfo.Add(new(parent.Peek(), property));
         }
+        return null;
+    }
+
+    private static bool IsValidIntrinsic(ReadOnlySpan<char> name, Property property)
+    {
+        var type = property.PropertyType;
+        var element = type.GetElementType();
+        if (name is IntrinsicNames.Any or IntrinsicNames.All) return element is not null;
+        if (name is IntrinsicNames.Type) return (element ?? type).GetSubTypes().Count > 0;
+        if (element is { } elementType) type = elementType;
+        if (name is IntrinsicNames.Length) return element is not null || type.Type == typeof(string);
+        if (name is IntrinsicNames.Ceiling or IntrinsicNames.Floor or IntrinsicNames.Round)
+            return type.Type == typeof(float) || type.Type == typeof(double) || type.Type == typeof(decimal);
+        return false;
     }
 
     private static Property? GetProperty(ReadOnlySpan<char> text, PropertyHierarchyNode property)

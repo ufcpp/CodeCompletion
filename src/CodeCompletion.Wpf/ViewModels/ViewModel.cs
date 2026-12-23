@@ -24,8 +24,7 @@ public class ViewModel : INotifyPropertyChanged
 
     public virtual void Refresh()
     {
-        Error = null;
-        Completion.Refresh();
+        Error = Completion.Refresh();
         Description = Completion.Description;
         _candidates?.Invalidate();
         SelectedCandidateIndex = Completion.SelectedCandidateIndex;
@@ -82,9 +81,11 @@ public class ViewModel : INotifyPropertyChanged
     private static readonly PropertyChangedEventArgs FilteredItemsChanged = new(nameof(FilteredItems));
 
     /// <summary>
-    /// 最後にフィルターを適用したときのエラー。エラー時は元の ItemsSource を表示する。
-    /// エラーの範囲はフィルター適用時の入力に対応するので、その後テキストが編集されたら null に戻る。
+    /// 補完候補の更新やフィルター適用時のエラー。
     /// </summary>
+    /// <remarks>
+    /// エラーがある場合は <see cref="FilteredItems"/> は元の <see cref="ItemsSource"/> そのままになる。
+    /// </remarks>
     public Error? Error
     {
         get;
@@ -147,6 +148,7 @@ public class ViewModel : INotifyPropertyChanged
     public void Reset(ReadOnlySpan<char> source)
     {
         History.AddHistory(source);
+        Refresh();
         PropertyChanged?.Invoke(this, TextsChanged);
     }
 

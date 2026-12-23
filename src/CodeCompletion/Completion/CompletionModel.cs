@@ -20,27 +20,36 @@ public class CompletionModel(ILanguageModel language)
     public ILanguageModel Language { get; } = language;
     public TextBuffer Texts { get; } = new();
 
-    public void Reset(ReadOnlySpan<char> source)
-    {
-        Texts.Reset(source);
-        Refresh();
-    }
-
-    // (仮)
-    //todo: 都度 Refresh を呼ぶんじゃなくて、1ストロークごとに更新処理掛ける。
-    public void Refresh()
-    {
-        GetCandidates();
-    }
-
     private readonly List<Candidate> _temp = [];
 
-    private void GetCandidates()
+    public Error? Reset(ReadOnlySpan<char> source)
     {
-        (Description, var candidates) = Language.GetCandidates(Texts);
+        Texts.Reset(source);
+        return Refresh();
+    }
 
-        var text = Texts.GetCurrentToken();
-        FilterCandidates(text, candidates);
+    public Error? Refresh()  
+    {
+        var result = Language.GetCandidates(Texts);
+        if (result.Value is { } candidates)
+        {
+            Description = candidates.Description;
+            FilterCandidates(Texts.GetCurrentToken(), candidates.Candidates);
+            if ((uint)SelectedCandidateIndex >= (uint)_candidates.Count) SelectedCandidateIndex = 0;
+            return null;
+        }
+        else if (result.Error is { } error)
+        {
+            Description = null;
+            _candidates.Clear();
+            _temp.Clear();
+            SelectedCandidateIndex = 0;
+            return error;
+        }
+        else
+        {
+            throw new System.Runtime.CompilerServices.SwitchExpressionException();
+        }
     }
 
     private void FilterCandidates(ReadOnlySpan<char> text, IEnumerable<Candidate> candidates)
