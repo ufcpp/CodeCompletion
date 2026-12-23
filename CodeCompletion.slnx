@@ -5,8 +5,8 @@
     <File Path=".gitattributes" />
     <File Path="Directory.Build.props" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="TrialWpfApp/TrialWpfApp.csproj" />
+  <Folder Name="/playground/">
+    <Project Path="playground/CodeCompletion.Wpf.Playground/CodeCompletion.Wpf.Playground.csproj" />
   </Folder>
   <Project Path="CodeCompletion/CodeCompletion.csproj" />
   <Project Path="CodeCompletion.Wpf/CodeCompletion.Wpf.csproj" />

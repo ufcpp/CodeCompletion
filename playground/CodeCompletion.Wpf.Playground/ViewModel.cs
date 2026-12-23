@@ -3,7 +3,7 @@ using ObjectFilter.Completion;
 using ObjectFilter.Reflection;
 using System.Collections;
 
-namespace TrialWpfApp;
+namespace CodeCompletion.Wpf.Playground;
 
 public class ViewModelFactory
 {

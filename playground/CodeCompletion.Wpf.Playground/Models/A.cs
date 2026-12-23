@@ -3,7 +3,7 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
-namespace TrialWpfApp.Models;
+namespace CodeCompletion.Wpf.Playground.Models;
 
 [Description("型A")]
 public class A

@@ -1,4 +1,4 @@
-namespace TrialWpfApp.Models;
+namespace CodeCompletion.Wpf.Playground.Models;
 
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 internal sealed class IsClosedTypeAttribute : Attribute

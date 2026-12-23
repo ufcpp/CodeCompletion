@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace TrialWpfApp;
+namespace CodeCompletion.Wpf.Playground;
 /// <summary>
 /// Interaction logic for App.xaml
 /// </summary>

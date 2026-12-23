@@ -1,7 +1,7 @@
 using System.Windows;
-using TrialWpfApp.Models;
+using CodeCompletion.Wpf.Playground.Models;
 
-namespace TrialWpfApp;
+namespace CodeCompletion.Wpf.Playground;
 
 public partial class MainWindow : Window
 {

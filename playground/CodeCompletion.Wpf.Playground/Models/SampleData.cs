@@ -1,4 +1,4 @@
-namespace TrialWpfApp.Models;
+namespace CodeCompletion.Wpf.Playground.Models;
 
 internal class SampleData
 {
