@@ -95,7 +95,7 @@ public class TextBuffer : ISpanFormattable
     /// </summary>
     private void MergeToken(int token)
     {
-        var tokens = Tokens;
+        var tokens = CollectionsMarshal.AsSpan(_tokens);
 
         if (token >= tokens.Length) return;
 

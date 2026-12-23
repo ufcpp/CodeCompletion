@@ -8,9 +8,10 @@ public static class Tokenizer
     public static TokenCategory Categorize(ReadOnlySpan<char> text)
     {
         if (text.IsEmpty) return TokenCategory.Empty;
+        if (Rune.DecodeFromUtf16(text, out var rune, out _) != 0) return TokenCategory.Unknown;
 
         var c = text[0];
-        var uc = char.GetUnicodeCategory(c);
+        var uc = Rune.GetUnicodeCategory(rune);
 
         if (uc == UnicodeCategory.SpaceSeparator
             || c == '\t' || c == '\v' || c == '\f') return TokenCategory.WhiteSpace;
@@ -38,9 +39,9 @@ public static class Tokenizer
         };
     }
 
-    public static TokenSplit Categorize(ReadOnlySpan<char> text, Rune c)
+    public static TokenSplit Categorize(ReadOnlySpan<char> text, Rune next)
     {
-        var uc = Rune.GetUnicodeCategory(c);
+        var uc = Rune.GetUnicodeCategory(next);
 
         static bool isWhiteSpace(Rune c)
             => Rune.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator
@@ -54,35 +55,35 @@ public static class Tokenizer
             case TokenCategory.Empty:
                 return TokenSplit.Insert;
             case TokenCategory.WhiteSpace:
-                if (isWhiteSpace(c)) return TokenSplit.Insert;
+                if (isWhiteSpace(next)) return TokenSplit.Insert;
                 else return TokenSplit.SplitThenInsert;
             case TokenCategory.Identifier:
                 if ((uint)uc <= 10 // Letter, Mark, Number
-                    || c.Value == '_') return TokenSplit.Insert;
-                return split(c);
+                    || next.Value == '_') return TokenSplit.Insert;
+                return split(next);
             case TokenCategory.DotIntrinsics:
-                if (c.IsAscii && (uint)uc <= 4) return TokenSplit.Insert;
-                return split(c);
+                if (next.IsAscii && (uint)uc <= 4) return TokenSplit.Insert;
+                return split(next);
             case TokenCategory.Number:
-                if (c.Value is (>= '0' and <= '9') or '.') return TokenSplit.Insert;
+                if (next.Value is (>= '0' and <= '9') or '.') return TokenSplit.Insert;
                 //if (text is ['0'] && c.Value is 'x' or 'X') return TokenSplit.Insert;
-                return split(c);
+                return split(next);
             //case TokenCategory.HexNumber:
             //    if (c.Value is (>= '0' and <= '9') or (>= 'a' and <= 'z') or (>= 'A' and <= 'Z')) return TokenSplit.Insert;
             //    return split(c);
             case TokenCategory.String:
-                if (c.Value is '"' or '\'') return TokenSplit.InsertThenSplit;
+                if (next.Value is '"' or '\'') return TokenSplit.InsertThenSplit;
                 //todo: \" とかの escape 判定
                 return TokenSplit.Insert;
             case TokenCategory.Comparison:
-                if (text is ['<'] or ['>'] or ['!'] && c.Value == '=') return TokenSplit.Insert;
-                return split(c);
+                if (text is ['<'] or ['>'] or ['!'] && next.Value == '=') return TokenSplit.Insert;
+                return split(next);
             case TokenCategory.Conjunction:
             case TokenCategory.Punctuation:
-                return split(c);
+                return split(next);
         }
 
-        if (isWhiteSpace(c)) return TokenSplit.Split;
+        if (isWhiteSpace(next)) return TokenSplit.Split;
         else return TokenSplit.Insert;
     }
 
