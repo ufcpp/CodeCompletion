@@ -7,9 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\CodeCompletion.Wpf\CodeCompletion.Wpf.csproj" />
-    <ProjectReference Include="..\..\CodeCompletion\CodeCompletion.csproj" />
-    <ProjectReference Include="..\..\ObjectFilter\ObjectFilter.csproj" />
+    <ProjectReference Include="..\..\src\CodeCompletion.Wpf\CodeCompletion.Wpf.csproj" />
+    <ProjectReference Include="..\..\src\CodeCompletion\CodeCompletion.csproj" />
+    <ProjectReference Include="..\..\src\ObjectFilter\ObjectFilter.csproj" />
   </ItemGroup>
 
 </Project>
