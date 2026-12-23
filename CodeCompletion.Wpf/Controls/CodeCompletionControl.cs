@@ -54,7 +54,7 @@ public partial class CodeCompletionControl : ContentControl
         };
 
         Focusable = true;
-        SetBinding(ToolTipProperty, new Binding(nameof(ViewModel.FilterErrorMessage)));
+        SetBinding(ToolTipProperty, new Binding(nameof(ViewModel.ErrorMessage)));
         ToolTipService.SetShowDuration(this, int.MaxValue);
 
         Loaded += (_, _) =>

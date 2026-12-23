@@ -25,7 +25,7 @@ candidates: {string.Join(", ", vm.Candidates.Select(x => x.Text))} (selected: {v
 
         vm.PropertyChanged += static (sender, e) =>
         {
-            if (e.PropertyName == nameof(ViewModel.FilterError) && sender is ViewModel { FilterError: { } error } vm)
+            if (e.PropertyName == nameof(ViewModel.Error) && sender is ViewModel { Error: { } error } vm)
             {
                 var tokens = vm.Texts.Tokens[error.Span];
                 var token = tokens is [var first, ..] ? first.Span.ToString() : "";

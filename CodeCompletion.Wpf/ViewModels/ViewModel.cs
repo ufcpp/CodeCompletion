@@ -24,7 +24,7 @@ public class ViewModel : INotifyPropertyChanged
 
     public virtual void Refresh()
     {
-        FilterError = null;
+        Error = null;
         Completion.Refresh();
         Description = Completion.Description;
         _candidates?.Invalidate();
@@ -85,31 +85,31 @@ public class ViewModel : INotifyPropertyChanged
     /// 最後にフィルターを適用したときのエラー。エラー時は元の ItemsSource を表示する。
     /// エラーの範囲はフィルター適用時の入力に対応するので、その後テキストが編集されたら null に戻る。
     /// </summary>
-    public Error? FilterError
+    public Error? Error
     {
         get;
         private set
         {
             field = value;
-            PropertyChanged?.Invoke(this, FilterErrorChanged);
-            PropertyChanged?.Invoke(this, FilterErrorMessageChanged);
+            PropertyChanged?.Invoke(this, ErrorChanged);
+            PropertyChanged?.Invoke(this, ErrorMessageChanged);
         }
     }
-    private static readonly PropertyChangedEventArgs FilterErrorChanged = new(nameof(FilterError));
-    private static readonly PropertyChangedEventArgs FilterErrorMessageChanged = new(nameof(FilterErrorMessage));
+    private static readonly PropertyChangedEventArgs ErrorChanged = new(nameof(Error));
+    private static readonly PropertyChangedEventArgs ErrorMessageChanged = new(nameof(ErrorMessage));
 
     /// <summary>
-    /// <see cref="FilterError"/> の表示用メッセージ。エラーがなければ null。
+    /// <see cref="Error"/> の表示用メッセージ。エラーがなければ null。
     /// </summary>
-    public string? FilterErrorMessage => FilterError is { } error ? Language.GetErrorMessage(error.Code) : null;
+    public string? ErrorMessage => Error is { } error ? Language.GetErrorMessage(error.Code) : null;
 
     /// <summary>
-    /// <paramref name="token"/> 番目のトークンが <see cref="FilterError"/> の範囲に含まれるか。
+    /// <paramref name="token"/> 番目のトークンが <see cref="Error"/> の範囲に含まれるか。
     /// エラーの範囲が空 (位置不明) の場合は全トークンをエラー扱い。
     /// </summary>
     public bool IsErrorToken(int token)
     {
-        if (FilterError is not { } error) return false;
+        if (Error is not { } error) return false;
 
         var (offset, length) = error.Span.GetOffsetAndLength(Texts.Tokens.Length);
         if (length == 0) return true;
@@ -120,7 +120,7 @@ public class ViewModel : INotifyPropertyChanged
     {
         var (items, error) = ApplyFilter(ItemsSource);
         FilteredItems = items;
-        FilterError = error;
+        Error = error;
         History.Save();
     }
 
