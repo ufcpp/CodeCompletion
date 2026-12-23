@@ -4,13 +4,18 @@
     <File Path=".gitignore" />
     <File Path=".gitattributes" />
     <File Path="Directory.Build.props" />
-  </Folder>
-  <Folder Name="/playground/">
-    <Project Path="playground/CodeCompletion.Wpf.Playground/CodeCompletion.Wpf.Playground.csproj" />
+    <File Path="global.json" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/CodeCompletion/CodeCompletion.csproj" />
     <Project Path="src/CodeCompletion.Wpf/CodeCompletion.Wpf.csproj" />
     <Project Path="src/ObjectFilter/ObjectFilter.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CodeCompletion.Tests/CodeCompletion.Tests.csproj" />
+    <Project Path="tests/ObjectFilter.Tests/ObjectFilter.Tests.csproj" />
+  </Folder>
+  <Folder Name="/playground/">
+    <Project Path="playground/CodeCompletion.Wpf.Playground/CodeCompletion.Wpf.Playground.csproj" />
   </Folder>
 </Solution>
