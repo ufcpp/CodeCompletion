@@ -122,7 +122,7 @@ public class ViewModel : INotifyPropertyChanged
         var (items, error) = ApplyFilter(ItemsSource);
         FilteredItems = items;
         Error = error;
-        History.Save();
+        if (error is null) History.Save();
     }
 
     /// <summary>
@@ -147,12 +147,9 @@ public class ViewModel : INotifyPropertyChanged
 
     public void Reset(ReadOnlySpan<char> source)
     {
-        History.AddHistory(source);
-        Refresh();
-        PropertyChanged?.Invoke(this, TextsChanged);
+        Texts.Reset(source);
+        Filter();
     }
-
-    private static readonly PropertyChangedEventArgs TextsChanged = new(nameof(Texts));
 }
 
 class Wrap<T>(IEnumerable<T> inner) : IEnumerable<T>, INotifyCollectionChanged

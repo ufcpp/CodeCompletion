@@ -40,8 +40,8 @@ public class HistoryModel(CompletionModel completion, int? maxHisotry = null)
         {
             var line = source[lineRange];
             if (line.IsWhiteSpace()) continue;
-            Completion.Reset(line);
-            Save();
+            var error = Completion.Reset(line);
+            if (error is null) Save();
         }
     }
 
